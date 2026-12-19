@@ -262,7 +262,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               placeholder="whisper-1"
               spellCheck={false}
             />
-            <small>浏览器没有内置语音识别时，用 /audio/transcriptions 听写孩子的录音。</small>
+            <small>浏览器没有内置语音识别时，用 /audio/transcriptions 听写孩子的录音；混元 ASR 的 M4A 等录音会自动转成 WAV。</small>
           </label>
           <label className="form-field">
             <span>语音合成模型（TTS）</span>

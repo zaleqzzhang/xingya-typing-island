@@ -487,6 +487,71 @@ function llmHttpError(status: number): Error {
   return new Error(`语音服务返回了错误（${status}）。`);
 }
 
+export function isHunyuanAsrModel(model: string): boolean {
+  return /hunyuan.*asr/i.test(model);
+}
+
+export interface WavSourceBuffer {
+  sampleRate: number;
+  numberOfChannels: number;
+  length: number;
+  getChannelData(channel: number): Float32Array;
+}
+
+export function encodeWav(buffer: WavSourceBuffer): ArrayBuffer {
+  const bytesPerSample = 2;
+  const blockAlign = buffer.numberOfChannels * bytesPerSample;
+  const dataSize = buffer.length * blockAlign;
+  const output = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(output);
+  const writeAscii = (offset: number, text: string) => {
+    for (let index = 0; index < text.length; index += 1) {
+      view.setUint8(offset + index, text.charCodeAt(index));
+    }
+  };
+
+  writeAscii(0, 'RIFF');
+  view.setUint32(4, 36 + dataSize, true);
+  writeAscii(8, 'WAVE');
+  writeAscii(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, buffer.numberOfChannels, true);
+  view.setUint32(24, buffer.sampleRate, true);
+  view.setUint32(28, buffer.sampleRate * blockAlign, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, 16, true);
+  writeAscii(36, 'data');
+  view.setUint32(40, dataSize, true);
+
+  let offset = 44;
+  for (let frame = 0; frame < buffer.length; frame += 1) {
+    for (let channel = 0; channel < buffer.numberOfChannels; channel += 1) {
+      const sample = Math.max(-1, Math.min(1, buffer.getChannelData(channel)[frame] ?? 0));
+      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+      offset += 2;
+    }
+  }
+  return output;
+}
+
+async function convertBlobToWav(blob: Blob): Promise<Blob> {
+  if (typeof window === 'undefined') return blob;
+  const AudioContextCtor =
+    window.AudioContext ??
+    (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioContextCtor) throw new Error('当前浏览器不支持音频格式转换。');
+  const context = new AudioContextCtor();
+  try {
+    const decoded = await context.decodeAudioData(await blob.arrayBuffer());
+    return new Blob([encodeWav(decoded)], { type: 'audio/wav' });
+  } finally {
+    if (typeof context.close === 'function') {
+      void context.close().catch(() => {});
+    }
+  }
+}
+
 export async function transcribeAudio(
   settings: LlmSettings,
   audio: Blob,
@@ -497,10 +562,30 @@ export async function transcribeAudio(
   if (!settings.sttModel.trim()) throw new Error('请先在设置里填写语音识别模型。');
   if (audio.size < 200) throw new Error('录音太短了，请靠近麦克风多说几个字。');
 
+  let uploadAudio = audio;
+  if (
+    isHunyuanAsrModel(settings.sttModel) &&
+    !audio.type.includes('wav') &&
+    !audio.type.includes('webm') &&
+    typeof window !== 'undefined'
+  ) {
+    try {
+      uploadAudio = await convertBlobToWav(audio);
+    } catch {
+      throw new Error('当前录音格式无法转换为 WAV，请换用 tencent/wand-asr-v1 或使用最新版 Chrome。');
+    }
+  }
+
   const endpoint = buildLlmEndpoint(settings.baseUrl, '/audio/transcriptions');
   const form = new FormData();
-  const extension = audio.type.includes('ogg') ? 'ogg' : audio.type.includes('mp4') ? 'mp4' : 'webm';
-  form.append('file', audio, `xingya-speech.${extension}`);
+  const extension = uploadAudio.type.includes('wav')
+    ? 'wav'
+    : uploadAudio.type.includes('ogg')
+      ? 'ogg'
+      : uploadAudio.type.includes('mp4')
+        ? 'mp4'
+        : 'webm';
+  form.append('file', uploadAudio, `xingya-speech.${extension}`);
   form.append('model', settings.sttModel.trim());
   form.append('language', 'zh');
   form.append('response_format', 'json');

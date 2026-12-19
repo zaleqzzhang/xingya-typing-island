@@ -3,8 +3,10 @@ import {
   buildMessages,
   buildLlmEndpoint,
   detectSensitiveInfo,
+  encodeWav,
   getOfflineReply,
   isCloudTtsConfigured,
+  isHunyuanAsrModel,
   redactPersonalInfo,
   requestLlmReply,
   sanitizeTeacherReply,
@@ -270,6 +272,29 @@ describe('LLM connection compatibility', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
     await expect(testLlmConnection(LLM_SETTINGS, 15)).rejects.toThrow('连接测试超时');
+  });
+});
+
+describe('Hunyuan ASR format compatibility', () => {
+  it('detects Hunyuan ASR models', () => {
+    expect(isHunyuanAsrModel('free/tencent/hunyuan-asr')).toBe(true);
+    expect(isHunyuanAsrModel('tencent/wand-asr-v1')).toBe(false);
+  });
+
+  it('encodes PCM samples as a valid WAV container', () => {
+    const wav = encodeWav({
+      sampleRate: 8000,
+      numberOfChannels: 1,
+      length: 2,
+      getChannelData: () => new Float32Array([0, 0.5]),
+    });
+    const bytes = new Uint8Array(wav);
+    const view = new DataView(wav);
+    expect(new TextDecoder().decode(bytes.slice(0, 4))).toBe('RIFF');
+    expect(new TextDecoder().decode(bytes.slice(8, 12))).toBe('WAVE');
+    expect(wav.byteLength).toBe(44 + 2 * 2);
+    expect(view.getInt16(44, true)).toBe(0);
+    expect(view.getInt16(46, true)).toBe(Math.trunc(0.5 * 0x7fff));
   });
 });
 

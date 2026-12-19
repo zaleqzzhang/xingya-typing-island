@@ -142,6 +142,7 @@
 - **零成本备用方案**：`free/gemini-3.8-flash-tts` + `Sulafat`；应用会自动改用 `wav`，但延迟明显更高，约 8–11 秒。
 - **课程讲解继续使用预生成音频**：固定的知识课讲解仍播放仓库内本地 m4a，不消耗实时语音额度。
 - **语音识别优先浏览器**：Chrome 支持 Web Speech API 时不会调用云端听写；只有不支持时才回退到 `tencent/wand-asr-v1`。
+- **混元 ASR 格式兼容**：`free/tencent/hunyuan-asr` 支持 WebM/WAV；Safari 等浏览器录出的 M4A 会在浏览器端自动转为 WAV 后上传，若转换失败可改用 `tencent/wand-asr-v1`。
 
 ### 4. 成长档案
 
