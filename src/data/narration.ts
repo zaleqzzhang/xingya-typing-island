@@ -35,7 +35,7 @@ export const NARRATION_TRANSCRIPTS: Record<string, string> = {
 };
 
 export const NARRATION_DURATIONS: Record<string, number> = {
-  'welcome.m4a': 15,
+  'welcome.m4a': 16,
   'teacher-greeting.m4a': 14,
   'practice-intro.m4a': 10,
   'feedback-great.m4a': 4,
@@ -44,7 +44,7 @@ export const NARRATION_DURATIONS: Record<string, number> = {
   'quiz-wrong.m4a': 3,
   'result-three.m4a': 5,
   'result-two.m4a': 5,
-  'result-one.m4a': 5,
+  'result-one.m4a': 6,
   'lesson-posture.m4a': 29,
   'lesson-keyboard-map.m4a': 37,
   'lesson-home-base.m4a': 37,

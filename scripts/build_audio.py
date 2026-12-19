@@ -59,36 +59,68 @@ TRANSCRIPTS: dict[str, str] = {
 }
 
 # Warm, bell-like pentatonic chimes for game moments. Frequencies are in Hz;
-# each tuple is (frequency, start_seconds, duration_seconds, amplitude).
-CHIMES: dict[str, tuple[float, list[tuple[float, float, float, float]]]] = {
-    "feedback-great.m4a": (
+# each tuple is (frequency, start_seconds, duration_seconds, amplitude, stereo_pan).
+CHIMES: dict[str, tuple[float, list[tuple[float, float, float, float, float]]]] = {
+    "welcome.m4a": (
+        0.62,
+        [(523.25, 0.0, 0.42, 0.66, -0.24), (783.99, 0.12, 0.55, 0.74, 0.24)],
+    ),
+    "teacher-greeting.m4a": (
+        0.58,
+        [(783.99, 0.0, 0.40, 0.68, -0.20), (659.25, 0.12, 0.50, 0.72, 0.20)],
+    ),
+    "practice-intro.m4a": (
         0.52,
-        [(1046.5, 0.0, 0.30, 0.80), (1318.5, 0.09, 0.35, 0.80)],
+        [(523.25, 0.0, 0.36, 0.64, -0.20), (659.25, 0.10, 0.45, 0.72, 0.20)],
+    ),
+    "feedback-great.m4a": (
+        0.64,
+        [
+            (1046.5, 0.0, 0.32, 0.64, -0.30),
+            (1318.5, 0.09, 0.36, 0.68, 0.05),
+            (1568.0, 0.18, 0.45, 0.72, 0.30),
+        ],
     ),
     "quiz-correct.m4a": (
-        0.62,
-        [(1046.5, 0.0, 0.30, 0.85), (1318.5, 0.10, 0.32, 0.80), (1568.0, 0.20, 0.38, 0.90)],
+        0.74,
+        [
+            (1046.5, 0.0, 0.32, 0.62, -0.35),
+            (1318.5, 0.09, 0.34, 0.64, -0.10),
+            (1568.0, 0.18, 0.38, 0.68, 0.15),
+            (2093.0, 0.27, 0.48, 0.60, 0.35),
+        ],
     ),
     "quiz-wrong.m4a": (
-        0.66,
-        [(659.25, 0.0, 0.30, 0.72), (523.25, 0.16, 0.42, 0.80)],
+        0.80,
+        [(659.25, 0.0, 0.36, 0.54, -0.22), (523.25, 0.15, 0.50, 0.58, 0.22)],
     ),
     "result-three.m4a": (
-        0.92,
+        1.14,
         [
-            (523.25, 0.0, 0.35, 0.80),
-            (659.25, 0.09, 0.35, 0.85),
-            (783.99, 0.18, 0.40, 0.90),
-            (1046.5, 0.28, 0.55, 1.00),
+            (523.25, 0.0, 0.40, 0.60, -0.35),
+            (659.25, 0.085, 0.40, 0.62, -0.20),
+            (783.99, 0.17, 0.42, 0.65, 0.0),
+            (1046.5, 0.255, 0.46, 0.68, 0.18),
+            (1318.5, 0.34, 0.50, 0.68, 0.28),
+            (1568.0, 0.43, 0.62, 0.66, 0.36),
         ],
     ),
     "result-two.m4a": (
-        0.80,
-        [(783.99, 0.0, 0.35, 0.85), (1046.5, 0.11, 0.40, 0.90), (1318.5, 0.23, 0.50, 0.90)],
+        0.94,
+        [
+            (783.99, 0.0, 0.38, 0.60, -0.28),
+            (1046.5, 0.11, 0.42, 0.64, 0.0),
+            (1318.5, 0.22, 0.46, 0.66, 0.20),
+            (1568.0, 0.33, 0.55, 0.64, 0.32),
+        ],
     ),
     "result-one.m4a": (
-        0.66,
-        [(523.25, 0.0, 0.35, 0.85), (659.25, 0.13, 0.45, 0.90)],
+        0.84,
+        [
+            (523.25, 0.0, 0.40, 0.58, -0.20),
+            (659.25, 0.13, 0.44, 0.60, 0.05),
+            (783.99, 0.26, 0.52, 0.62, 0.24),
+        ],
     ),
 }
 
@@ -136,34 +168,58 @@ def synthesize_utterance(text: str, destination: Path, work_dir: Path, stem: str
     )
 
 
-def write_chime(path: Path, duration: float, notes: list[tuple[float, float, float, float]]) -> None:
+def write_chime(
+    path: Path,
+    duration: float,
+    notes: list[tuple[float, float, float, float, float]],
+) -> None:
     total = int(duration * SAMPLE_RATE)
-    samples = [0.0] * total
-    for frequency, start, length, amplitude in notes:
+    left = [0.0] * total
+    right = [0.0] * total
+    for frequency, start, length, amplitude, pan in notes:
         offset = int(start * SAMPLE_RATE)
         count = int(length * SAMPLE_RATE)
+        angle = (max(-1.0, min(1.0, pan)) + 1.0) * math.pi / 4.0
+        left_gain = math.cos(angle)
+        right_gain = math.sin(angle)
         for index in range(count):
             target = offset + index
             if target >= total:
                 break
             time = index / SAMPLE_RATE
-            attack = min(1.0, time / 0.012)
-            envelope = attack * math.exp(-4.6 * time / length)
-            tone = (
-                math.sin(2 * math.pi * frequency * time)
-                + 0.30 * math.sin(2 * math.pi * frequency * 2 * time)
-                + 0.10 * math.sin(2 * math.pi * frequency * 3 * time)
+            attack = min(1.0, time / 0.008)
+            envelope = attack * math.exp(-4.8 * time / length)
+            phase = 2 * math.pi * frequency * time
+            # Glass-bell partials with frequency-dependent decay.
+            bell = (
+                math.sin(phase)
+                + 0.38 * math.exp(-1.5 * time / length) * math.sin(phase * 2.0)
+                + 0.18 * math.exp(-2.2 * time / length) * math.sin(phase * 3.01)
+                + 0.10 * math.exp(-3.2 * time / length) * math.sin(phase * 4.18)
             )
-            samples[target] += 0.14 * amplitude * envelope * tone
+            # Short mallet transient, warm sub-octave pad, and airy shimmer.
+            mallet = 0.22 * math.exp(-30 * time) * math.sin(phase * 5.2)
+            warmth = 0.15 * math.exp(-2.4 * time / length) * math.sin(phase * 0.5)
+            shimmer = 0.03 * math.exp(-11 * time) * math.sin(phase * 8.1)
+            value = 0.20 * amplitude * envelope * (bell + mallet + warmth + shimmer)
+            left[target] += value * left_gain
+            right[target] += value * right_gain
 
     with wave.open(str(path), "wb") as wav:
-        wav.setnchannels(1)
+        wav.setnchannels(2)
         wav.setsampwidth(2)
         wav.setframerate(SAMPLE_RATE)
         frames = bytearray()
-        for sample in samples:
-            clipped = max(-0.98, min(0.98, sample))
-            frames.extend(struct.pack("<h", int(clipped * 32767)))
+        for sample_left, sample_right in zip(left, right):
+            clipped_left = max(-0.98, min(0.98, sample_left))
+            clipped_right = max(-0.98, min(0.98, sample_right))
+            frames.extend(
+                struct.pack(
+                    "<hh",
+                    int(clipped_left * 32767),
+                    int(clipped_right * 32767),
+                )
+            )
         wav.writeframes(frames)
 
 
@@ -221,25 +277,46 @@ def apply_scene_audio(
     mastered: Path,
     destination: Path,
     chime: Path | None,
+    extra_gain_db: float = 0.0,
 ) -> None:
     source = mastered
     if chime is not None:
-        # Join PCM frames directly. This avoids any channel-layout or gain
-        # normalization that a filter graph might apply to unlike inputs.
+        # Join stereo chime frames with the mono voice duplicated to L/R.
+        # This preserves stereo width and avoids filter-graph gain changes.
         source = destination.with_name(f"{destination.stem}-joined.wav")
         with wave.open(str(source), "wb") as joined:
-            joined.setnchannels(1)
+            joined.setnchannels(2)
             joined.setsampwidth(2)
             joined.setframerate(SAMPLE_RATE)
-            for part in (chime, mastered):
-                with wave.open(str(part), "rb") as input_wav:
-                    if (
-                        input_wav.getframerate() != SAMPLE_RATE
-                        or input_wav.getnchannels() != 1
-                        or input_wav.getsampwidth() != 2
-                    ):
-                        raise RuntimeError(f"音频片段格式不一致：{part.name}")
-                    joined.writeframes(input_wav.readframes(input_wav.getnframes()))
+            with wave.open(str(chime), "rb") as chime_wav:
+                if (
+                    chime_wav.getframerate() != SAMPLE_RATE
+                    or chime_wav.getnchannels() != 2
+                    or chime_wav.getsampwidth() != 2
+                ):
+                    raise RuntimeError(f"提示音格式不一致：{chime.name}")
+                joined.writeframes(chime_wav.readframes(chime_wav.getnframes()))
+            with wave.open(str(mastered), "rb") as voice_wav:
+                if (
+                    voice_wav.getframerate() != SAMPLE_RATE
+                    or voice_wav.getnchannels() != 1
+                    or voice_wav.getsampwidth() != 2
+                ):
+                    raise RuntimeError(f"人声格式不一致：{mastered.name}")
+                voice_frames = voice_wav.readframes(voice_wav.getnframes())
+            stereo_voice = bytearray(len(voice_frames) * 2)
+            stereo_voice[0::4] = voice_frames[0::2]
+            stereo_voice[1::4] = voice_frames[1::2]
+            stereo_voice[2::4] = voice_frames[0::2]
+            stereo_voice[3::4] = voice_frames[1::2]
+            joined.writeframes(bytes(stereo_voice))
+
+    filters: list[str] = []
+    if extra_gain_db:
+        filters.append(f"volume={extra_gain_db}dB")
+    if chime is not None:
+        filters.append("volume=0.7071")
+    filters.append("afade=t=in:st=0:d=0.04,areverse,afade=t=in:st=0:d=0.12,areverse")
 
     run(
         [
@@ -251,11 +328,11 @@ def apply_scene_audio(
             "-i",
             str(source),
             "-af",
-            "afade=t=in:st=0:d=0.04,areverse,afade=t=in:st=0:d=0.12,areverse",
+            ",".join(filters),
             "-ar",
             str(SAMPLE_RATE),
             "-ac",
-            "1",
+            "2" if chime is not None else "1",
             "-c:a",
             "pcm_s16le",
             str(destination),
@@ -315,7 +392,12 @@ def main() -> None:
                 chime_path = tmp_dir / f"{stem}-chime.wav"
                 write_chime(chime_path, duration, notes)
 
-            apply_scene_audio(mastered_wav, final_wav, chime_path)
+            apply_scene_audio(
+                mastered_wav,
+                final_wav,
+                chime_path,
+                extra_gain_db=2.5 if filename == "quiz-correct.m4a" else 0.0,
+            )
             encode_aac(final_wav, output)
             print(f"{filename}: {output.stat().st_size / 1024:.1f} KB", flush=True)
 
