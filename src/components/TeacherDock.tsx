@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { Mic, Sparkles, Volume2, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useTeacher } from '../context/TeacherContext';
@@ -20,17 +19,6 @@ export function TeacherDock() {
     openPanel,
     dismissTeacher,
   } = useTeacher();
-
-  useEffect(() => {
-    if (!panelOpen && !quickActive) return;
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target?.closest('.teacher-dock')) return;
-      dismissTeacher();
-    };
-    document.addEventListener('pointerdown', onPointerDown, true);
-    return () => document.removeEventListener('pointerdown', onPointerDown, true);
-  }, [panelOpen, quickActive, dismissTeacher]);
 
   if (!progress.onboarded || path === '/teacher') return null;
 

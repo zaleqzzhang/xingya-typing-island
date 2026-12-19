@@ -161,6 +161,7 @@ interface TeacherContextValue {
   panelOpen: boolean;
   quickActive: boolean;
   teacherEngaged: boolean;
+  teacherAudioActive: boolean;
   unread: boolean;
   voiceSupported: boolean;
   ttsSupported: boolean;
@@ -178,9 +179,11 @@ interface TeacherContextValue {
   clearChat: () => void;
   setSpeakReplies: (value: boolean) => void;
   setQuickActive: (value: boolean) => void;
+  setComposerFocused: (value: boolean) => void;
   openPanel: () => void;
   closePanel: () => void;
   dismissTeacher: () => void;
+  resumePractice: () => void;
   expandToFullPage: () => void;
   openSettings: () => void;
   reportPageContext: (context: string | null) => void;
@@ -211,6 +214,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
   const [interim, setInterim] = useState('');
   const [panelOpen, setPanelOpen] = useState(false);
   const [quickActive, setQuickActiveState] = useState(false);
+  const [composerFocused, setComposerFocusedState] = useState(false);
   const [unread, setUnread] = useState(false);
   const [pageDetail, setPageDetail] = useState<string | null>(null);
 
@@ -247,6 +251,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
   const progressRef = useRef(progress);
   const panelOpenRef = useRef(panelOpen);
   const quickActiveRef = useRef(quickActive);
+  const composerFocusedRef = useRef(composerFocused);
   const pathRef = useRef(path);
   const pageContextRef = useRef(pageContext);
   sendingRef.current = sending;
@@ -257,6 +262,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
   progressRef.current = progress;
   panelOpenRef.current = panelOpen;
   quickActiveRef.current = quickActive;
+  composerFocusedRef.current = composerFocused;
   pathRef.current = path;
   pageContextRef.current = pageContext;
 
@@ -820,6 +826,8 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     quickActiveRef.current = value;
     setQuickActiveState(value);
     if (!value) {
+      composerFocusedRef.current = false;
+      setComposerFocusedState(false);
       cancelPendingTeacherWork();
       blurTeacherDockFocus();
       stopListening();
@@ -828,9 +836,16 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const setComposerFocused = (value: boolean) => {
+    composerFocusedRef.current = value;
+    setComposerFocusedState(value);
+  };
+
   const openPanel = () => {
     quickActiveRef.current = false;
     setQuickActiveState(false);
+    composerFocusedRef.current = false;
+    setComposerFocusedState(false);
     setPanelOpen(true);
     setUnread(false);
   };
@@ -839,6 +854,8 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     cancelPendingTeacherWork();
     quickActiveRef.current = false;
     setQuickActiveState(false);
+    composerFocusedRef.current = false;
+    setComposerFocusedState(false);
     setPanelOpen(false);
     setUnread(false);
     blurTeacherDockFocus();
@@ -854,6 +871,8 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
       setQuickActive(false);
     } else {
       cancelPendingTeacherWork();
+      composerFocusedRef.current = false;
+      setComposerFocusedState(false);
       blurTeacherDockFocus();
       stopListening();
       cancelCloudRecording();
@@ -861,9 +880,20 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const resumePractice = () => {
+    blurTeacherDockFocus();
+    composerFocusedRef.current = false;
+    setComposerFocusedState(false);
+    stopListening();
+    cancelCloudRecording();
+    if (transcribingRef.current) cancelPendingTeacherWork();
+  };
+
   const expandToFullPage = () => {
     quickActiveRef.current = false;
     setQuickActiveState(false);
+    composerFocusedRef.current = false;
+    setComposerFocusedState(false);
     setPanelOpen(false);
     setUnread(false);
     navigate('/teacher');
@@ -937,6 +967,8 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     if (path === '/teacher') {
       quickActiveRef.current = false;
       setQuickActiveState(false);
+      composerFocusedRef.current = false;
+      setComposerFocusedState(false);
       setPanelOpen(false);
       setUnread(false);
       blurTeacherDockFocus();
@@ -982,8 +1014,8 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     (latest, message, index) => (message.role === 'assistant' ? index : latest),
     -1,
   );
-  const teacherEngaged =
-    panelOpen || quickActive || listening || recording || sending || transcribing || speaking;
+  const teacherEngaged = composerFocused;
+  const teacherAudioActive = listening || recording || transcribing || speaking;
 
   const value: TeacherContextValue = {
     messages,
@@ -999,6 +1031,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     panelOpen,
     quickActive,
     teacherEngaged,
+    teacherAudioActive,
     unread,
     voiceSupported,
     ttsSupported,
@@ -1018,9 +1051,11 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     clearChat,
     setSpeakReplies,
     setQuickActive,
+    setComposerFocused,
     openPanel,
     closePanel,
     dismissTeacher,
+    resumePractice,
     expandToFullPage,
     openSettings,
     reportPageContext,

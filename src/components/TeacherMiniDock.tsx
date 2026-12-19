@@ -28,6 +28,7 @@ export function TeacherMiniDock() {
     stopTeacherSpeech,
     speakReply,
     setQuickActive,
+    setComposerFocused,
     openPanel,
   } = useTeacher();
   const [input, setInput] = useState('');
@@ -122,7 +123,11 @@ export function TeacherMiniDock() {
             type="text"
             value={input}
             onChange={(event) => setInput(event.target.value)}
-            onFocus={() => setQuickActive(true)}
+            onFocus={() => {
+              setQuickActive(true);
+              setComposerFocused(true);
+            }}
+            onBlur={() => setComposerFocused(false)}
             placeholder={listening ? '正在听你说…' : '问星星老师…'}
             aria-label="快捷问星星老师"
             maxLength={300}

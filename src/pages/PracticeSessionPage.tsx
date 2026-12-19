@@ -55,7 +55,7 @@ type Feedback = 'idle' | 'correct' | 'wrong' | 'complete';
 
 export function PracticeSessionPage({ modeId }: { modeId: string }) {
   const { progress, recordPractice } = useApp();
-  const { teacherEngaged, reportPageContext, dismissTeacher } = useTeacher();
+  const { teacherEngaged, reportPageContext, resumePractice } = useTeacher();
   const mode = PRACTICE_MODE_MAP[modeId as keyof typeof PRACTICE_MODE_MAP];
 
   const [phase, setPhase] = useState<Phase>('ready');
@@ -815,8 +815,8 @@ export function PracticeSessionPage({ modeId }: { modeId: string }) {
       {pausedByTeacher && (
         <div className="session-teacher-pause" role="status">
           <Sparkles size={16} />
-          <span>星星老师在陪你聊天，练习已暂停；点击继续练习或收起老师面板即可恢复键盘输入。</span>
-          <button type="button" onClick={dismissTeacher}>
+          <span>正在输入老师问题，练习已暂停；点击练习区域或继续练习即可恢复键盘输入。</span>
+          <button type="button" onClick={resumePractice}>
             继续练习
           </button>
         </div>

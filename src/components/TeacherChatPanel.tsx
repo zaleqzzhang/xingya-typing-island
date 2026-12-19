@@ -44,6 +44,7 @@ export function TeacherChatPanel({ variant }: { variant: 'full' | 'dock' }) {
     stopTeacherSpeech,
     speakReply,
     setSpeakReplies,
+    setComposerFocused,
     closePanel,
     expandToFullPage,
   } = useTeacher();
@@ -251,6 +252,8 @@ export function TeacherChatPanel({ variant }: { variant: 'full' | 'dock' }) {
             type="text"
             value={input}
             onChange={(event) => setInput(event.target.value)}
+            onFocus={() => setComposerFocused(true)}
+            onBlur={() => setComposerFocused(false)}
             placeholder={
               recording
                 ? '正在录音，再点一次话筒结束…'
