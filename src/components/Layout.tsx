@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import {
   BarChart3,
   BookOpen,
+  ChevronsLeft,
+  ChevronsRight,
   Flame,
   Gamepad2,
   Home,
@@ -33,10 +35,22 @@ const PAGE_LABELS: Record<string, string> = {
   growth: '成长档案',
 };
 
+const SIDEBAR_STORAGE_KEY = ['xingya', 'sidebar', 'collapsed', 'v1'].join('-');
+
+function readSidebarCollapsed(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function Layout({ children, path }: { children: ReactNode; path: string }) {
   const { progress } = useApp();
   const { segments } = useHashRoute();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarCollapsed);
   const root = segments[0] ?? 'home';
   const isPracticeSession = root === 'practice' && segments.length > 1;
   const todayKey = localDateKey();
@@ -58,9 +72,33 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
     return () => window.removeEventListener('xingya:open-settings', openSettings);
   }, []);
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, sidebarCollapsed ? '1' : '0');
+    } catch {
+      // Sidebar preference is optional when browser storage is unavailable.
+    }
+  }, [sidebarCollapsed]);
+
   return (
-    <div className={`app-shell ${isPracticeSession ? 'is-focus-route' : ''}`}>
-      <aside className="sidebar">
+    <div
+      className={`app-shell ${isPracticeSession ? 'is-focus-route' : ''} ${
+        sidebarCollapsed ? 'is-sidebar-collapsed' : ''
+      }`}
+    >
+      <aside className="sidebar" id="primary-sidebar" aria-label="侧边导航">
+        <button
+          type="button"
+          className="sidebar-toggle"
+          onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+          aria-label={sidebarCollapsed ? '展开左侧导航栏' : '折叠左侧导航栏'}
+          aria-expanded={!sidebarCollapsed}
+          aria-controls="primary-sidebar"
+          title={sidebarCollapsed ? '展开导航栏' : '折叠导航栏'}
+        >
+          {sidebarCollapsed ? <ChevronsRight size={16} /> : <ChevronsLeft size={16} />}
+        </button>
+
         <a className="brand" href="#/home" aria-label="星芽打字岛首页">
           <LogoMark size={44} />
           <span className="brand-copy">
@@ -69,7 +107,7 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
           </span>
         </a>
 
-        <div className="sidebar-profile">
+        <div className="sidebar-profile" title={sidebarCollapsed ? progress.profile.name : undefined}>
           <div className="profile-avatar">{progress.profile.name.slice(0, 1)}</div>
           <div>
             <strong>{progress.profile.name}</strong>
@@ -89,6 +127,8 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
                 href={`#${item.route}`}
                 className={`nav-item ${active ? 'is-active' : ''}`}
                 aria-current={active ? 'page' : undefined}
+                data-label={item.label}
+                title={sidebarCollapsed ? item.label : undefined}
               >
                 <span className="nav-icon">
                   <Icon size={20} strokeWidth={2.1} />
@@ -102,7 +142,7 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
 
         <div className="sidebar-spacer" />
 
-        <div className="sidebar-goal">
+        <div className="sidebar-goal" title={sidebarCollapsed ? `今日目标 ${goalPercent}%` : undefined}>
           <div className="goal-ring" style={{ background: `conic-gradient(#FF7A66 ${goalPercent * 3.6}deg, #F2E7D8 0deg)` }}>
             <div>
               <strong>{goalPercent}%</strong>
@@ -117,7 +157,12 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
           </div>
         </div>
 
-        <button type="button" className="sidebar-settings" onClick={() => setSettingsOpen(true)}>
+        <button
+          type="button"
+          className="sidebar-settings"
+          onClick={() => setSettingsOpen(true)}
+          title={sidebarCollapsed ? '设置与语音老师' : undefined}
+        >
           <Settings size={18} />
           <span>设置与语音老师</span>
         </button>

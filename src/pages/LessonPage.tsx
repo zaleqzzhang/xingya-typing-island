@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,12 +10,15 @@ import {
   Clock3,
   Gamepad2,
   Lightbulb,
+  Maximize2,
+  Minimize2,
   Play,
   RotateCcw,
   Sparkles,
   Star,
   Target,
   Trophy,
+  Volume2,
   X,
   Zap,
 } from 'lucide-react';
@@ -42,6 +46,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
   const [correctCount, setCorrectCount] = useState(0);
   const [completionResult, setCompletionResult] = useState<LessonCompletionResult | null>(null);
   const [completionScore, setCompletionScore] = useState(0);
+  const [assistantExpanded, setAssistantExpanded] = useState(false);
 
   useEffect(() => {
     setStage('slides');
@@ -51,6 +56,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
     setCorrectCount(0);
     setCompletionResult(null);
     setCompletionScore(0);
+    setAssistantExpanded(false);
     if (!lesson) return;
     setDemoKey(lesson.slides[0]?.focusKeys?.[0] ?? lesson.focusKeys[0] ?? 'f');
     let timer = 0;
@@ -66,6 +72,20 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
     // Only reset when the lesson changes. Narration preference is read at entry time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lessonId]);
+
+  useEffect(() => {
+    if (!assistantExpanded) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAssistantExpanded(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [assistantExpanded]);
 
   const nextLesson = useMemo(() => {
     if (!lesson) return undefined;
@@ -93,16 +113,17 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
   const transcript = NARRATION_TRANSCRIPTS[lesson.audio] ?? lesson.mascotLine;
   const practiceMode = PRACTICE_MODE_MAP[lesson.practiceMode];
 
-  const goToSlide = (index: number) => {
-    stopNarration();
+  const goToSlide = (index: number, options: { keepAudio?: boolean } = {}) => {
+    if (!options.keepAudio) stopNarration();
     const nextIndex = Math.max(0, Math.min(lesson.slides.length - 1, index));
     setSlideIndex(nextIndex);
     setDemoKey(lesson.slides[nextIndex]?.focusKeys?.[0] ?? lesson.focusKeys[0] ?? 'f');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!options.keepAudio) window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const startQuiz = () => {
     stopNarration();
+    setAssistantExpanded(false);
     setStage('quiz');
     setQuestionIndex(0);
     setSelectedAnswer(null);
@@ -396,12 +417,27 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
           <aside className="lesson-keyboard-panel">
             <div className="panel-head">
               <div>
-                <span className="section-kicker">FINGER GUIDE</span>
-                <h2>指法小助手</h2>
+                <span className="section-kicker">MAGIC FINGER GUIDE</span>
+                <h2>
+                  <Sparkles size={18} /> 魔法小助手
+                </h2>
+                <p className="panel-subtitle">指法提示 · 重点按键 · 边听边学</p>
               </div>
-              <span className="live-pill">
-                <i /> 实时提示
-              </span>
+              <div className="panel-head-actions">
+                <span className="live-pill">
+                  <i /> 实时提示
+                </span>
+                <button
+                  type="button"
+                  className="assistant-expand-btn"
+                  onClick={() => setAssistantExpanded(true)}
+                  aria-label="展开魔法小助手"
+                  title="放大魔法小助手"
+                >
+                  <Maximize2 size={15} />
+                  放大
+                </button>
+              </div>
             </div>
 
             <FingerBadge char={demoChar} size="large" />
@@ -437,6 +473,21 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
                 <p>{lesson.mascotLine}</p>
               </div>
             </div>
+
+            <button
+              type="button"
+              className="assistant-expand-cta"
+              onClick={() => setAssistantExpanded(true)}
+            >
+              <span className="assistant-expand-cta-icon">
+                <Maximize2 size={17} />
+              </span>
+              <span>
+                <strong>展开大屏，边听边学</strong>
+                <small>放大指法键盘，同时查看知识卡与老师原声</small>
+              </span>
+              <ArrowRight size={17} />
+            </button>
           </aside>
         </div>
       )}
@@ -534,6 +585,201 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
             </div>
           </div>
         </section>
+      )}
+
+      {stage === 'slides' &&
+        assistantExpanded &&
+        createPortal(
+        <div
+          className="magic-classroom"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${lesson.title} · 魔法小助手大屏学习`}
+        >
+          <div className="magic-classroom-shell">
+            <header className="magic-classroom-head">
+              <div className="magic-classroom-title">
+                <span className="magic-classroom-mark">
+                  <Sparkles size={22} />
+                </span>
+                <div>
+                  <span className="section-kicker">MAGIC LEARNING MODE</span>
+                  <h2>魔法小助手 · 边听边学</h2>
+                  <p>
+                    {lesson.title} · {currentSlide.kicker}
+                  </p>
+                </div>
+              </div>
+              <div className="magic-classroom-actions">
+                <span className="magic-page-pill">
+                  知识卡 {slideIndex + 1}/{lesson.slides.length}
+                </span>
+                <NarrationButton
+                  file={lesson.audio}
+                  text={transcript}
+                  label="听本课讲解"
+                  playingLabel="正在讲解"
+                  variant="solid"
+                  rate={progress.settings.voiceRate}
+                />
+                <button
+                  type="button"
+                  className="magic-close-btn"
+                  onClick={() => setAssistantExpanded(false)}
+                  aria-label="收起魔法小助手"
+                >
+                  <Minimize2 size={17} />
+                  收起
+                </button>
+              </div>
+            </header>
+
+            <div className="magic-classroom-body">
+              <section className="magic-lesson-pane">
+                <div className="magic-pane-head">
+                  <span className="magic-pane-badge">知识卡</span>
+                  <span>跟着老师一页一页学</span>
+                </div>
+                <div className="magic-slide-content">
+                  <span className="slide-kicker">
+                    <Sparkles size={15} /> {currentSlide.kicker}
+                  </span>
+                  <h3>{currentSlide.title}</h3>
+                  <p className="slide-body">{currentSlide.body}</p>
+
+                  {currentSlide.bullets && (
+                    <ul className="slide-bullets">
+                      {currentSlide.bullets.map((bullet, index) => (
+                        <li key={bullet}>
+                          <span className="bullet-number">{String(index + 1).padStart(2, '0')}</span>
+                          <span>{bullet}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {currentSlide.tip && (
+                    <div className="slide-tip">
+                      <span className="slide-tip-icon">
+                        <Lightbulb size={19} />
+                      </span>
+                      <div>
+                        <strong>星星老师的小提醒</strong>
+                        <p>{currentSlide.tip}</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="magic-lesson-nav">
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => goToSlide(slideIndex - 1, { keepAudio: true })}
+                    disabled={slideIndex === 0}
+                  >
+                    <ArrowLeft size={17} /> 上一页
+                  </button>
+                  <div className="magic-step-dots" aria-label="知识卡页数">
+                    {lesson.slides.map((slide, index) => (
+                      <button
+                        key={slide.kicker}
+                        type="button"
+                        className={`${index === slideIndex ? 'is-current' : ''} ${
+                          index < slideIndex ? 'is-passed' : ''
+                        }`}
+                        onClick={() => goToSlide(index, { keepAudio: true })}
+                        aria-label={`第 ${index + 1} 页：${slide.kicker}`}
+                        aria-current={index === slideIndex ? 'step' : undefined}
+                      >
+                        {index < slideIndex ? <Check size={13} strokeWidth={3} /> : index + 1}
+                      </button>
+                    ))}
+                  </div>
+                  {isLastSlide ? (
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => {
+                        setAssistantExpanded(false);
+                        startQuiz();
+                      }}
+                    >
+                      去做小问答
+                      <ArrowRight size={17} />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => goToSlide(slideIndex + 1, { keepAudio: true })}
+                    >
+                      下一页
+                      <ArrowRight size={17} />
+                    </button>
+                  )}
+                </div>
+              </section>
+
+              <section className="magic-assistant-pane">
+                <div className="magic-assistant-head">
+                  <div>
+                    <span className="section-kicker">FINGER GUIDE</span>
+                    <h3>指法小助手</h3>
+                    <p>点一点按键，看看哪根手指来敲</p>
+                  </div>
+                  <span className="live-pill">
+                    <i /> 实时同步
+                  </span>
+                </div>
+
+                <FingerBadge char={demoChar} size="large" />
+
+                <div className="demo-key-picker magic-key-picker">
+                  <span>点一点，看看谁来敲：</span>
+                  <div>
+                    {(currentSlide.focusKeys ?? lesson.focusKeys).map((key) => {
+                      const normalized = key === 'space' ? ' ' : key;
+                      const finger = fingerOfBaseKey(normalized);
+                      const active = demoKey === key;
+                      return (
+                        <button
+                          type="button"
+                          key={key}
+                          className={`demo-key-btn ${active ? 'is-active' : ''}`}
+                          style={{ '--chip-color': finger.color, '--chip-soft': finger.soft } as CSSProperties}
+                          onClick={() => setDemoKey(key)}
+                        >
+                          {key === 'space' ? '空格' : key.toUpperCase()}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <Keyboard highlightKey={demoChar} showLegend />
+
+                <div className="lesson-mascot-tip magic-mascot-tip">
+                  <img src={assetUrl('media/hero-mascot.webp')} alt="" />
+                  <div>
+                    <strong>星芽说</strong>
+                    <p>{lesson.mascotLine}</p>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <footer className="magic-classroom-foot">
+              <span>
+                <Volume2 size={15} /> 点击“听本课讲解”可随时播放或暂停，翻页时讲解不会中断
+              </span>
+              <span>
+                <Lightbulb size={15} /> 切换知识卡，重点按键与手指提示会自动同步
+              </span>
+            </footer>
+          </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
