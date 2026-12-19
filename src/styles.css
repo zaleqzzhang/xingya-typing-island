@@ -33,6 +33,7 @@
     system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-round: "SF Pro Rounded", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC",
     system-ui, sans-serif;
+  --teacher-dock-safe-bottom: 128px;
 }
 
 *,
@@ -43,6 +44,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-bottom: calc(var(--teacher-dock-safe-bottom) + 12px);
   -webkit-text-size-adjust: 100%;
 }
 
@@ -832,7 +834,7 @@ select:focus-visible {
   width: 100%;
   max-width: 1380px;
   margin: 0 auto;
-  padding: 28px 36px 70px;
+  padding: 28px 36px var(--teacher-dock-safe-bottom);
 }
 
 /* ---------- Narration ---------- */
@@ -8448,6 +8450,10 @@ button.key:hover {
 }
 
 @media (max-width: 980px) {
+  :root {
+    --teacher-dock-safe-bottom: 180px;
+  }
+
   .sidebar {
     inset: auto 0 0 0;
     width: auto;
@@ -8526,7 +8532,7 @@ button.key:hover {
   }
 
   .page-content {
-    padding: 22px 20px 104px;
+    padding: 22px 20px var(--teacher-dock-safe-bottom);
   }
 
   .teacher-layout {
@@ -8719,8 +8725,12 @@ button.key:hover {
 }
 
 @media (max-width: 760px) {
+  :root {
+    --teacher-dock-safe-bottom: 180px;
+  }
+
   .page-content {
-    padding: 18px 15px 100px;
+    padding: 18px 15px var(--teacher-dock-safe-bottom);
   }
 
   .topbar {
@@ -9123,6 +9133,10 @@ button.key:hover {
 }
 
 @media (max-width: 520px) {
+  :root {
+    --teacher-dock-safe-bottom: 176px;
+  }
+
   .topbar {
     height: 58px;
     padding: 0 12px;
@@ -9148,7 +9162,7 @@ button.key:hover {
   }
 
   .page-content {
-    padding: 15px 11px 96px;
+    padding: 15px 11px var(--teacher-dock-safe-bottom);
   }
 
   .onboarding {
