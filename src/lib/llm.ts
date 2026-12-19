@@ -229,13 +229,20 @@ export function buildMessages(
   history: Array<{ role: 'user' | 'assistant'; content: string }>,
   userText: string,
   progress?: AppProgress,
+  pageContext?: string,
 ): ChatMessage[] {
   const recent = history.slice(-10).map((message) => ({
     role: message.role,
     content: redactPersonalInfo(message.content),
   }));
+  const contextLines = [
+    `当前学习情况（仅供参考，不要逐条念出来）：${buildContextSummary(progress)}`,
+  ];
+  if (pageContext?.trim()) {
+    contextLines.push(`当前页面：${pageContext.trim()}`);
+  }
   return [
-    { role: 'system', content: `${TEACHER_SYSTEM_PROMPT}\n\n当前学习情况（仅供参考，不要逐条念出来）：${buildContextSummary(progress)}` },
+    { role: 'system', content: `${TEACHER_SYSTEM_PROMPT}\n\n${contextLines.join('\n')}` },
     ...recent,
     { role: 'user', content: redactPersonalInfo(userText) },
   ];

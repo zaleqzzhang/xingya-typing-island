@@ -27,6 +27,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useTeacher } from '../context/TeacherContext';
 import { PRACTICE_MODE_MAP, gradeLabel, buildPromptQueue } from '../data/practice';
 import {
   assetUrl,
@@ -54,6 +55,7 @@ type Feedback = 'idle' | 'correct' | 'wrong' | 'complete';
 
 export function PracticeSessionPage({ modeId }: { modeId: string }) {
   const { progress, recordPractice } = useApp();
+  const { panelOpen, reportPageContext } = useTeacher();
   const mode = PRACTICE_MODE_MAP[modeId as keyof typeof PRACTICE_MODE_MAP];
 
   const [phase, setPhase] = useState<Phase>('ready');
@@ -72,6 +74,7 @@ export function PracticeSessionPage({ modeId }: { modeId: string }) {
   const [result, setResult] = useState<PracticeResult | null>(null);
   const [exitOpen, setExitOpen] = useState(false);
   const [completedSession, setCompletedSession] = useState(true);
+  const [pausedByTeacher, setPausedByTeacher] = useState(false);
 
   const phaseRef = useRef<Phase>('ready');
   const promptsRef = useRef<PromptItem[]>([]);
@@ -93,8 +96,11 @@ export function PracticeSessionPage({ modeId }: { modeId: string }) {
   const settingsRef = useRef(progress.settings);
   const modeRef = useRef(mode);
   const handleKeyRef = useRef<(key: string) => void>(() => undefined);
+  const pausedRef = useRef(false);
+  const pauseStartedRef = useRef(0);
   settingsRef.current = progress.settings;
   modeRef.current = mode;
+  pausedRef.current = pausedByTeacher;
 
   const clearTimers = useCallback(() => {
     window.clearTimeout(transitionTimerRef.current);
@@ -134,6 +140,9 @@ export function PracticeSessionPage({ modeId }: { modeId: string }) {
     setBurst(null);
     setResult(null);
     setExitOpen(false);
+    pausedRef.current = false;
+    pauseStartedRef.current = 0;
+    setPausedByTeacher(false);
     return () => {
       clearTimers();
       stopNarration();
@@ -145,7 +154,8 @@ export function PracticeSessionPage({ modeId }: { modeId: string }) {
     (completed: boolean) => {
       if (finishedRef.current || !modeRef.current) return;
       const activeMode = modeRef.current;
-      const currentElapsed = Math.max(250, performance.now() - startedAtRef.current);
+      const pauseAdjustment = pausedRef.current ? performance.now() - pauseStartedRef.current : 0;
+      const currentElapsed = Math.max(250, performance.now() - startedAtRef.current - pauseAdjustment);
       const completedPrompts = completed
         ? Math.min(promptsRef.current.length, promptIndexRef.current + 1)
         : promptIndexRef.current;
@@ -219,6 +229,8 @@ export function PracticeSessionPage({ modeId }: { modeId: string }) {
     hintLevelRef.current = 0;
     startedAtRef.current = performance.now();
     phaseRef.current = 'playing';
+    pausedRef.current = false;
+    pauseStartedRef.current = 0;
 
     setPrompts(queue);
     setPromptIndex(0);
@@ -233,13 +245,14 @@ export function PracticeSessionPage({ modeId }: { modeId: string }) {
     setHintLevel(0);
     setBurst(null);
     setResult(null);
+    setPausedByTeacher(false);
     setPhase('playing');
     playSound('pop', settingsRef.current.sound);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleKey = (rawKey: string) => {
-    if (phaseRef.current !== 'playing' || lockedRef.current) return;
+    if (phaseRef.current !== 'playing' || lockedRef.current || pausedRef.current) return;
     if (typeof rawKey !== 'string') return;
     const key = normalizeTypingKey(rawKey);
     if (key.length !== 1) return;
@@ -334,7 +347,7 @@ export function PracticeSessionPage({ modeId }: { modeId: string }) {
   handleKeyRef.current = handleKey;
 
   useEffect(() => {
-    if (phase !== 'playing') return;
+    if (phase !== 'playing' || pausedByTeacher) return;
     const onKeyDown = (event: KeyboardEvent) => {
       const key = keyFromKeyboardEventLike(event);
       if (!key) return;
@@ -345,15 +358,51 @@ export function PracticeSessionPage({ modeId }: { modeId: string }) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [phase]);
+  }, [phase, pausedByTeacher]);
 
   useEffect(() => {
-    if (phase !== 'playing') return;
+    if (phase !== 'playing' || pausedByTeacher) return;
     const timer = window.setInterval(() => {
       setElapsedMs(performance.now() - startedAtRef.current);
     }, 200);
     return () => window.clearInterval(timer);
-  }, [phase]);
+  }, [phase, pausedByTeacher]);
+
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    if (panelOpen) {
+      if (!pausedRef.current) {
+        pausedRef.current = true;
+        pauseStartedRef.current = performance.now();
+        setElapsedMs(performance.now() - startedAtRef.current);
+        setPausedByTeacher(true);
+        stopNarration();
+        stopSpeaking();
+      }
+      return;
+    }
+    if (pausedRef.current) {
+      startedAtRef.current += performance.now() - pauseStartedRef.current;
+      pausedRef.current = false;
+      pauseStartedRef.current = 0;
+      setPausedByTeacher(false);
+    }
+  }, [panelOpen, phase]);
+
+  useEffect(() => {
+    if (!mode) return;
+    if (phase === 'playing') {
+      const prompt = prompts[promptIndex]?.display ?? '';
+      reportPageContext(
+        `孩子正在闯关《${mode.title}》第 ${promptIndex + 1}/${prompts.length} 题，当前题目「${prompt}」。`,
+      );
+    } else if (phase === 'ready') {
+      reportPageContext(`孩子准备开始闯关《${mode.title}》。`);
+    } else {
+      reportPageContext(`孩子已完成闯关《${mode.title}》。`);
+    }
+    return () => reportPageContext(null);
+  }, [mode, phase, promptIndex, prompts, reportPageContext]);
 
   if (!mode) {
     return (
@@ -762,6 +811,13 @@ export function PracticeSessionPage({ modeId }: { modeId: string }) {
       <div className="session-progress-bar">
         <span style={{ width: `${progressFraction * 100}%` }} />
       </div>
+
+      {pausedByTeacher && (
+        <div className="session-teacher-pause" role="status">
+          <Sparkles size={16} />
+          <span>星星老师在陪你聊天，练习已暂停；收起老师面板后会继续计时。</span>
+        </div>
+      )}
 
       <section className={`play-arena feedback-${feedback}`}>
         <div className="arena-stars" aria-hidden="true">

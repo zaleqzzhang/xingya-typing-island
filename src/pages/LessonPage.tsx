@@ -23,11 +23,12 @@ import {
   Zap,
 } from 'lucide-react';
 import { useApp, type LessonCompletionResult } from '../context/AppContext';
+import { useTeacher } from '../context/TeacherContext';
 import { LESSON_MAP, LESSONS } from '../data/lessons';
 import { PRACTICE_MODE_MAP } from '../data/practice';
 import { NARRATION_DURATIONS, NARRATION_TRANSCRIPTS } from '../data/narration';
 import { getSlideNarration, slideIndexAtNarrationTime } from '../data/slideNarrations';
-import { assetUrl, playNarration, playSound, stopNarration } from '../lib/audio';
+import { assetUrl, playNarration, playSound, stopNarration, stopSpeaking } from '../lib/audio';
 import { SHIFTED_MAP, fingerOfBaseKey } from '../lib/fingers';
 import { keyFromKeyboardEventLike } from '../lib/keyboardInput';
 import { Confetti } from '../components/Confetti';
@@ -40,6 +41,7 @@ type Stage = 'slides' | 'quiz' | 'complete';
 
 export function LessonPage({ lessonId }: { lessonId: string }) {
   const { progress, completeLesson } = useApp();
+  const { panelOpen, reportPageContext } = useTeacher();
   const lesson = LESSON_MAP[lessonId];
   const [stage, setStage] = useState<Stage>('slides');
   const [slideIndex, setSlideIndex] = useState(0);
@@ -58,6 +60,8 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
   const slideIndexRef = useRef(0);
   const fullNarrationRef = useRef(false);
   const stageRef = useRef<Stage>('slides');
+  const panelOpenRef = useRef(panelOpen);
+  panelOpenRef.current = panelOpen;
 
   useEffect(() => {
     setStage('slides');
@@ -81,7 +85,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
     if (progress.settings.narration) {
       const firstNarration = getSlideNarration(lesson.id, 0);
       timer = window.setTimeout(() => {
-        if (slideIndexRef.current !== 0 || fullNarrationRef.current) return;
+        if (slideIndexRef.current !== 0 || fullNarrationRef.current || panelOpenRef.current) return;
         setSlideNarrationPlaying(true);
         setSlideNarrationProgress(0);
         playNarration(firstNarration.file, {
@@ -111,6 +115,32 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
   }, [lessonId]);
 
   useEffect(() => {
+    if (!panelOpen) return;
+    setAssistantExpanded(false);
+    stopNarration();
+    stopSpeaking();
+    setSlideNarrationPlaying(false);
+    setSlideNarrationProgress(0);
+    setFullNarrationPlaying(false);
+    fullNarrationRef.current = false;
+  }, [panelOpen]);
+
+  useEffect(() => {
+    if (!lesson) return;
+    if (stage === 'slides') {
+      const slide = lesson.slides[slideIndex];
+      reportPageContext(
+        `孩子正在学习打字课堂《${lesson.title}》第 ${slideIndex + 1}/${lesson.slides.length} 张知识卡：${slide?.title ?? ''}。`,
+      );
+    } else if (stage === 'quiz') {
+      reportPageContext(`孩子正在完成打字课堂《${lesson.title}》的小测。`);
+    } else {
+      reportPageContext(`孩子已完成打字课堂《${lesson.title}》。`);
+    }
+    return () => reportPageContext(null);
+  }, [lesson, stage, slideIndex, reportPageContext]);
+
+  useEffect(() => {
     if (!assistantExpanded) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -125,7 +155,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
   }, [assistantExpanded]);
 
   useEffect(() => {
-    if (!lesson || stage !== 'slides') {
+    if (!lesson || stage !== 'slides' || panelOpen) {
       setPressedKey(null);
       return;
     }
@@ -162,7 +192,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [lesson, stage, progress.settings.sound]);
+  }, [lesson, stage, progress.settings.sound, panelOpen]);
 
   const nextLesson = useMemo(() => {
     if (!lesson) return undefined;

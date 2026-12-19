@@ -49,6 +49,11 @@ describe('child safety helpers', () => {
     expect(messages[1].content).not.toContain('13800138000');
   });
 
+  it('adds the current page context to the teacher system message', () => {
+    const messages = buildMessages([], '这题怎么打？', undefined, '正在闯关《基准键热身操》，当前题目「asdf」');
+    expect(messages[0].content).toContain('当前页面：正在闯关《基准键热身操》，当前题目「asdf」');
+  });
+
   it('removes links and markdown from replies and blocks unsafe output', () => {
     const cleaned = sanitizeTeacherReply('## 小提示\n请访问 https://example.com 或发邮件到 a@b.com。**手指要回位**。');
     expect(cleaned).not.toContain('http');

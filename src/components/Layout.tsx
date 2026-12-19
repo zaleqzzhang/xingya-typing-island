@@ -13,11 +13,12 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useHashRoute } from '../hooks/useHashRoute';
-import { stopNarration, stopSpeaking } from '../lib/audio';
+import { stopNarration } from '../lib/audio';
 import { levelFromXp, localDateKey } from '../lib/typing';
 import { Onboarding } from './Onboarding';
 import { SettingsModal } from './SettingsModal';
 import { LogoMark } from './Stars';
+import { TeacherDock } from './TeacherDock';
 
 const NAV_ITEMS = [
   { route: '/home', label: '首页', icon: Home },
@@ -62,7 +63,6 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
 
   useEffect(() => {
     stopNarration();
-    stopSpeaking();
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [path]);
 
@@ -202,6 +202,7 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
 
       {!progress.onboarded && <Onboarding />}
       <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <TeacherDock />
     </div>
   );
 }

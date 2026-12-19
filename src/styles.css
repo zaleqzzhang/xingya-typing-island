@@ -10601,3 +10601,236 @@ button.key:hover {
     gap: 2px;
   }
 }
+
+/* ---------- Global teacher dock ---------- */
+
+.teacher-dock {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 110;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.teacher-dock > * {
+  pointer-events: auto;
+}
+
+.teacher-dock-panel {
+  display: flex;
+  width: min(390px, calc(100vw - 32px));
+  max-height: min(650px, calc(100vh - 110px));
+  animation: teacherDockIn 0.2s ease both;
+}
+
+.teacher-dock-panel .teacher-chat-card-dock {
+  width: 100%;
+  height: min(640px, calc(100vh - 110px));
+  min-height: 0;
+  max-height: min(650px, calc(100vh - 110px));
+  border-radius: 24px;
+  box-shadow: 0 22px 60px rgba(62, 44, 26, 0.22);
+}
+
+.teacher-chat-card-dock .chat-head {
+  padding: 12px 14px;
+}
+
+.teacher-chat-card-dock .chat-head-toggles {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.teacher-chat-card-dock .chat-messages {
+  height: auto;
+  min-height: 220px;
+  max-height: 360px;
+  padding: 16px 15px 13px;
+}
+
+.teacher-chat-card-dock .chat-quick-prompts {
+  padding: 10px 14px 8px;
+}
+
+.teacher-chat-card-dock .chat-quick-prompts > span {
+  display: none;
+}
+
+.teacher-chat-card-dock .chat-quick-prompts > div {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.teacher-chat-card-dock .chat-quick-prompts button {
+  flex: 0 0 auto;
+}
+
+.teacher-chat-card-dock .chat-input-area {
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.teacher-chat-card-dock .chat-mic-caption {
+  display: none;
+}
+
+.teacher-chat-card-dock .chat-safety-note {
+  padding: 0 12px 9px;
+  font-size: 9px;
+}
+
+.chat-icon-toggle {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+
+.teacher-dock-fab {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  overflow: visible;
+  background: linear-gradient(135deg, #ff9b82, #ffd25a 52%, #2fb995);
+  border: 3px solid #fff;
+  border-radius: 21px;
+  box-shadow: 0 12px 30px rgba(78, 54, 28, 0.25);
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.teacher-dock-fab:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 16px 36px rgba(78, 54, 28, 0.3);
+}
+
+.teacher-dock-fab img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 2px solid #fff;
+  border-radius: 17px;
+}
+
+.teacher-dock-fab.is-listening {
+  animation: teacherDockPulse 1.1s ease-in-out infinite;
+}
+
+.teacher-dock-state {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: #ff745f;
+  background: #fff;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 4px 10px rgba(78, 54, 28, 0.2);
+}
+
+.teacher-dock-unread {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 13px;
+  height: 13px;
+  background: #ff6b5e;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+
+.session-teacher-pause {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin: 12px auto 0;
+  padding: 9px 14px;
+  color: #6a4a22;
+  background: #fff5df;
+  border: 1px solid #f3dfb8;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+@keyframes teacherDockIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes teacherDockPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 122, 102, 0.45), 0 12px 30px rgba(78, 54, 28, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(255, 122, 102, 0), 0 12px 30px rgba(78, 54, 28, 0.25);
+  }
+}
+
+@media (max-width: 980px) {
+  .teacher-dock {
+    right: 14px;
+    bottom: 88px;
+  }
+
+  .teacher-dock-panel {
+    max-height: calc(100vh - 170px);
+  }
+
+  .teacher-dock-panel .teacher-chat-card-dock {
+    height: min(580px, calc(100vh - 170px));
+    max-height: calc(100vh - 170px);
+  }
+}
+
+@media (max-width: 640px) {
+  .teacher-dock {
+    right: 10px;
+    bottom: 82px;
+    left: 10px;
+    align-items: flex-end;
+  }
+
+  .teacher-dock-panel {
+    width: 100%;
+    max-height: calc(100vh - 155px);
+  }
+
+  .teacher-dock-panel .teacher-chat-card-dock {
+    height: min(62vh, 560px);
+    max-height: calc(100vh - 155px);
+  }
+
+  .teacher-chat-card-dock .chat-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .teacher-chat-card-dock .chat-head-toggles {
+    align-self: flex-end;
+  }
+
+  .teacher-chat-card-dock .chat-messages {
+    max-height: 300px;
+  }
+}
