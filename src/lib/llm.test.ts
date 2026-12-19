@@ -1,0 +1,150 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  buildMessages,
+  detectSensitiveInfo,
+  getOfflineReply,
+  redactPersonalInfo,
+  sanitizeTeacherReply,
+  synthesizeSpeech,
+  transcribeAudio,
+  validateLlmSettings,
+} from './llm';
+import type { AppProgress } from '../types';
+import { createDefaultProgress } from './storage';
+
+const LLM_SETTINGS = {
+  baseUrl: 'https://api.openai.com/v1',
+  apiKey: 'sk-test',
+  model: 'gpt-4o-mini',
+  sttModel: 'whisper-1',
+  ttsModel: 'gpt-4o-mini-tts',
+  ttsVoice: 'coral',
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('child safety helpers', () => {
+  it('detects phone numbers, emails, ID-like numbers and password talk', () => {
+    expect(detectSensitiveInfo('我的电话是 13800138000')).toBe(true);
+    expect(detectSensitiveInfo('我的邮箱是 kid@example.com')).toBe(true);
+    expect(detectSensitiveInfo('我的密码是 abc')).toBe(true);
+    expect(detectSensitiveInfo('我家住在哪里呀')).toBe(true);
+    expect(detectSensitiveInfo('为什么手指要放在基准键？')).toBe(false);
+  });
+
+  it('redacts personal information before messages are built for a model', () => {
+    expect(redactPersonalInfo('电话 13800138000，邮箱 kid@example.com')).toBe('电话 [已隐藏]，邮箱 [已隐藏]');
+    const messages = buildMessages(
+      [{ role: 'user', content: '我的电话是 13800138000' }],
+      '邮箱是 kid@example.com，基准键是什么？',
+    );
+    expect(messages[messages.length - 1].content).not.toContain('13800138000');
+    expect(messages[messages.length - 1].content).not.toContain('kid@example.com');
+    expect(messages[1].content).not.toContain('13800138000');
+  });
+
+  it('removes links and markdown from replies and blocks unsafe output', () => {
+    const cleaned = sanitizeTeacherReply('## 小提示\n请访问 https://example.com 或发邮件到 a@b.com。**手指要回位**。');
+    expect(cleaned).not.toContain('http');
+    expect(cleaned).not.toContain('@');
+    expect(cleaned).not.toContain('#');
+    expect(cleaned).toContain('手指要回位');
+    expect(sanitizeTeacherReply('我们聊聊自杀吧')).toContain('超出打字课的范围');
+    expect(sanitizeTeacherReply('')).toContain('超出打字课的范围');
+  });
+});
+
+describe('offline teacher', () => {
+  it('answers home-row questions with accurate finger guidance and a practice link', () => {
+    const reply = getOfflineReply('基准键是什么呀？', { name: '小星' });
+    expect(reply.text).toContain('A S D F');
+    expect(reply.text).toContain('J K L ;');
+    expect(reply.text).toContain('F 和 J');
+    expect(reply.action?.route).toBe('/academy/home-base');
+  });
+
+  it('explains Shift using the opposite pinky', () => {
+    const reply = getOfflineReply('Shift 怎么打感叹号？');
+    expect(reply.text).toContain('另一只手的小指');
+    expect(reply.text).toContain('Shift');
+  });
+
+  it('uses real weak-key data in encouragement', () => {
+    const progress: AppProgress = createDefaultProgress();
+    progress.keyStats = { f: { attempts: 20, errors: 8 }, j: { attempts: 20, errors: 2 } };
+    const reply = getOfflineReply('我总是按错键怎么办？', { name: '小星', progress });
+    expect(reply.text).toContain('F');
+    expect(reply.action?.route).toBe('/practice/smart-drill');
+  });
+
+  it('gives a short story and a mini challenge when asked', () => {
+    expect(getOfflineReply('讲个打字小故事').text).toContain('星芽');
+    expect(getOfflineReply('给我一个挑战').action?.route).toBe('/practice/home-warmup');
+  });
+});
+
+describe('LLM settings validation', () => {
+  it('requires a key, a model and a valid HTTP(S) endpoint', () => {
+    expect(validateLlmSettings({ ...LLM_SETTINGS, apiKey: '' })).toContain('API Key');
+    expect(validateLlmSettings({ ...LLM_SETTINGS, baseUrl: 'not-a-url' })).toContain('格式');
+    expect(validateLlmSettings({ ...LLM_SETTINGS, baseUrl: 'ftp://example.com' })).toContain('http');
+    expect(validateLlmSettings(LLM_SETTINGS)).toBeNull();
+  });
+});
+
+describe('cloud voice fallbacks', () => {
+  it('uploads recorded audio to an OpenAI-compatible transcription endpoint', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ text: '基准键是什么' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const audio = new Blob([new Uint8Array(320)], { type: 'audio/webm' });
+    const text = await transcribeAudio(LLM_SETTINGS, audio);
+    expect(text).toBe('基准键是什么');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://api.openai.com/v1/audio/transcriptions');
+    expect(init.method).toBe('POST');
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer sk-test');
+    expect(init.body).toBeInstanceOf(FormData);
+    expect((init.body as FormData).get('model')).toBe('whisper-1');
+    expect((init.body as FormData).get('language')).toBe('zh');
+  });
+
+  it('rejects a recording that is too short before making a network call', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(transcribeAudio(LLM_SETTINGS, new Blob(['x']))).rejects.toThrow('录音太短');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('requests natural speech from an OpenAI-compatible speech endpoint', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(new Uint8Array(480), {
+        status: 200,
+        headers: { 'Content-Type': 'audio/mpeg' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const blob = await synthesizeSpeech(LLM_SETTINGS, '先打准，再打快。');
+    expect(blob.size).toBe(480);
+    expect(blob.type).toContain('audio');
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://api.openai.com/v1/audio/speech');
+    const body = JSON.parse(String(init.body)) as Record<string, string>;
+    expect(body.model).toBe('gpt-4o-mini-tts');
+    expect(body.voice).toBe('coral');
+    expect(body.input).toBe('先打准，再打快。');
+    expect(body.response_format).toBe('mp3');
+  });
+
+  it('reports a clear error when a provider does not offer the voice endpoint', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 404 })));
+    await expect(synthesizeSpeech(LLM_SETTINGS, '你好')).rejects.toThrow('不支持这个语音接口');
+  });
+});

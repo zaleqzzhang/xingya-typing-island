@@ -1,0 +1,540 @@
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  Clock3,
+  Gamepad2,
+  Lightbulb,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Star,
+  Target,
+  Trophy,
+  X,
+  Zap,
+} from 'lucide-react';
+import { useApp, type LessonCompletionResult } from '../context/AppContext';
+import { LESSON_MAP, LESSONS } from '../data/lessons';
+import { PRACTICE_MODE_MAP } from '../data/practice';
+import { NARRATION_DURATIONS, NARRATION_TRANSCRIPTS } from '../data/narration';
+import { assetUrl, playNarration, playSound, stopNarration } from '../lib/audio';
+import { fingerOfBaseKey } from '../lib/fingers';
+import { Confetti } from '../components/Confetti';
+import { FingerBadge, Keyboard } from '../components/Keyboard';
+import { NarrationButton } from '../components/NarrationButton';
+import { Stars } from '../components/Stars';
+
+type Stage = 'slides' | 'quiz' | 'complete';
+
+export function LessonPage({ lessonId }: { lessonId: string }) {
+  const { progress, completeLesson } = useApp();
+  const lesson = LESSON_MAP[lessonId];
+  const [stage, setStage] = useState<Stage>('slides');
+  const [slideIndex, setSlideIndex] = useState(0);
+  const [demoKey, setDemoKey] = useState(lesson?.focusKeys[0] ?? 'f');
+  const [questionIndex, setQuestionIndex] = useState(0);
+  const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [completionResult, setCompletionResult] = useState<LessonCompletionResult | null>(null);
+  const [completionScore, setCompletionScore] = useState(0);
+
+  useEffect(() => {
+    setStage('slides');
+    setSlideIndex(0);
+    setQuestionIndex(0);
+    setSelectedAnswer(null);
+    setCorrectCount(0);
+    setCompletionResult(null);
+    setCompletionScore(0);
+    if (!lesson) return;
+    setDemoKey(lesson.slides[0]?.focusKeys?.[0] ?? lesson.focusKeys[0] ?? 'f');
+    let timer = 0;
+    if (progress.settings.narration) {
+      timer = window.setTimeout(() => {
+        playNarration(lesson.audio);
+      }, 420);
+    }
+    return () => {
+      window.clearTimeout(timer);
+      stopNarration();
+    };
+    // Only reset when the lesson changes. Narration preference is read at entry time.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lessonId]);
+
+  const nextLesson = useMemo(() => {
+    if (!lesson) return undefined;
+    return LESSONS.find((item) => item.order === lesson.order + 1);
+  }, [lesson]);
+
+  if (!lesson) {
+    return (
+      <div className="empty-state page-enter">
+        <span className="empty-state-emoji">🧭</span>
+        <h1>没有找到这节课</h1>
+        <p>它可能藏在另一座岛上，先回打字课堂看看吧。</p>
+        <a className="btn btn-primary" href="#/academy">
+          <ArrowLeft size={17} /> 返回打字课堂
+        </a>
+      </div>
+    );
+  }
+
+  const currentSlide = lesson.slides[slideIndex];
+  const currentQuestion = lesson.quiz[questionIndex];
+  const isLastSlide = slideIndex === lesson.slides.length - 1;
+  const isLastQuestion = questionIndex === lesson.quiz.length - 1;
+  const demoChar = demoKey === 'space' ? ' ' : demoKey;
+  const transcript = NARRATION_TRANSCRIPTS[lesson.audio] ?? lesson.mascotLine;
+  const practiceMode = PRACTICE_MODE_MAP[lesson.practiceMode];
+
+  const goToSlide = (index: number) => {
+    stopNarration();
+    const nextIndex = Math.max(0, Math.min(lesson.slides.length - 1, index));
+    setSlideIndex(nextIndex);
+    setDemoKey(lesson.slides[nextIndex]?.focusKeys?.[0] ?? lesson.focusKeys[0] ?? 'f');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const startQuiz = () => {
+    stopNarration();
+    setStage('quiz');
+    setQuestionIndex(0);
+    setSelectedAnswer(null);
+    setCorrectCount(0);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const chooseAnswer = (optionIndex: number) => {
+    if (selectedAnswer !== null) return;
+    setSelectedAnswer(optionIndex);
+    const isCorrect = optionIndex === currentQuestion.answer;
+    if (isCorrect) setCorrectCount((count) => count + 1);
+    playSound(isCorrect ? 'correct' : 'wrong', progress.settings.sound);
+    if (progress.settings.narration) {
+      playNarration(isCorrect ? 'quiz-correct.m4a' : 'quiz-wrong.m4a');
+    }
+  };
+
+  const nextQuestion = () => {
+    stopNarration();
+    if (!isLastQuestion) {
+      setQuestionIndex((index) => index + 1);
+      setSelectedAnswer(null);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const score = Math.round((correctCount / lesson.quiz.length) * 100);
+    const result = completeLesson(lesson.id, score);
+    setCompletionScore(score);
+    setCompletionResult(result);
+    setStage('complete');
+    playSound('complete', progress.settings.sound);
+    if (result.firstTime) {
+      window.setTimeout(() => {
+        if (progress.settings.narration) {
+          playNarration(score === 100 ? 'feedback-great.m4a' : 'result-two.m4a');
+        }
+      }, 320);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const retryQuiz = () => {
+    stopNarration();
+    setStage('quiz');
+    setQuestionIndex(0);
+    setSelectedAnswer(null);
+    setCorrectCount(0);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  if (stage === 'complete') {
+    const quizStars = completionScore === 100 ? 3 : completionScore >= 67 ? 2 : 1;
+    const nextTarget = nextLesson ? `#/academy/${nextLesson.id}` : '#/practice';
+    return (
+      <div className="lesson-complete page-enter">
+        <Confetti count={48} />
+        <div className="lesson-complete-card">
+          <div className="lesson-complete-art">
+            <img src={assetUrl('media/celebration.webp')} alt="星芽开心地庆祝" />
+            <div className="complete-stars">
+              <Stars count={quizStars} size={34} />
+            </div>
+          </div>
+          <span className="page-kicker">
+            <Sparkles size={15} /> {completionResult?.firstTime ? 'NEW LESSON COMPLETE' : 'REVIEW COMPLETE'}
+          </span>
+          <h1>{completionResult?.firstTime ? '太棒了，又点亮一颗新星星！' : '复习完成，记忆更牢固啦！'}</h1>
+          <p className="complete-subtitle">
+            《{lesson.title}》{completionResult?.firstTime ? '已经收进你的知识宝库。' : '你又认真巩固了一遍。'}
+            小问答答对 {Math.round((completionScore / 100) * lesson.quiz.length)} / {lesson.quiz.length} 题。
+          </p>
+
+          <div className="complete-reward-row">
+            <div>
+              <span className="reward-icon coral">
+                <Zap size={20} fill="currentColor" />
+              </span>
+              <strong>{completionResult?.xpGained ? `+${completionResult.xpGained} XP` : '已复习'}</strong>
+              <small>学习经验</small>
+            </div>
+            <div>
+              <span className="reward-icon amber">
+                <Star size={20} fill="currentColor" />
+              </span>
+              <strong>{completionResult?.starsGained ? `+${completionResult.starsGained} 颗星` : '保持热爱'}</strong>
+              <small>知识星星</small>
+            </div>
+            <div>
+              <span className="reward-icon mint">
+                <Target size={20} />
+              </span>
+              <strong>{completionScore} 分</strong>
+              <small>问答得分</small>
+            </div>
+          </div>
+
+          {completionResult && completionResult.newBadges.length > 0 && (
+            <div className="new-badges-panel">
+              <span>🎉 解锁新徽章</span>
+              <div>
+                {completionResult.newBadges.map((badge) => (
+                  <div className="new-badge-item" key={badge.id} style={{ '--badge-color': badge.color } as CSSProperties}>
+                    <i>{badge.emoji}</i>
+                    <span>
+                      <strong>{badge.title}</strong>
+                      <small>{badge.description}</small>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="complete-actions">
+            <a className="btn btn-primary btn-lg" href={`#/practice/${practiceMode.id}`}>
+              <Gamepad2 size={18} />
+              {lesson.practiceLabel}
+            </a>
+            {nextLesson ? (
+              <a className="btn btn-white btn-lg" href={nextTarget}>
+                下一课：{nextLesson.title}
+                <ArrowRight size={18} />
+              </a>
+            ) : (
+              <a className="btn btn-white btn-lg" href="#/practice">
+                去闯关练习
+                <ArrowRight size={18} />
+              </a>
+            )}
+          </div>
+          <div className="complete-secondary-actions">
+            <button type="button" className="text-btn" onClick={retryQuiz}>
+              <RotateCcw size={15} /> 再做一次小问答
+            </button>
+            <a className="text-btn" href="#/academy">
+              <BookOpen size={15} /> 返回打字课堂
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="lesson-page page-enter">
+      <nav className="breadcrumbs" aria-label="面包屑">
+        <a href="#/academy">打字课堂</a>
+        <ChevronRight size={14} />
+        <span>{lesson.unitTitle}</span>
+        <ChevronRight size={14} />
+        <strong>{lesson.title}</strong>
+      </nav>
+
+      <section className="lesson-hero">
+        <div className="lesson-hero-copy">
+          <span className="page-kicker">
+            <BookOpen size={15} /> 第 {lesson.order} 课 · {lesson.unitTitle}
+          </span>
+          <h1>{lesson.title}</h1>
+          <p className="lesson-hero-subtitle">{lesson.subtitle}</p>
+          <p className="lesson-hero-desc">{lesson.description}</p>
+          <div className="lesson-meta-row">
+            <span>
+              <Clock3 size={15} /> 约 {lesson.durationMin} 分钟
+            </span>
+            <span>
+              <Zap size={15} /> 首次完成 +{lesson.xp} XP
+            </span>
+            <span>
+              <Star size={15} /> +2 颗知识星
+            </span>
+            {progress.completedLessons.includes(lesson.id) && (
+              <span className="done-meta">
+                <CheckCircle2 size={15} /> 已学完
+              </span>
+            )}
+          </div>
+          <div className="lesson-objectives-list">
+            {lesson.objectives.map((objective) => (
+              <span key={objective}>
+                <Check size={14} strokeWidth={3} /> {objective}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="lesson-hero-art">
+          <img src={assetUrl(`media/${lesson.cover}`)} alt={`${lesson.title}课程插图`} />
+          <div className="lesson-audio-card">
+            <span className="lesson-audio-icon">
+              <Play size={16} fill="currentColor" />
+            </span>
+            <div>
+              <strong>星星老师原声讲解</strong>
+              <small>{NARRATION_DURATIONS[lesson.audio] ?? Math.round(transcript.length / 4.2)} 秒 · 点击随时听</small>
+            </div>
+            <NarrationButton
+              file={lesson.audio}
+              text={transcript}
+              label="听本课讲解"
+              playingLabel="正在讲解"
+              variant="solid"
+              rate={progress.settings.voiceRate}
+            />
+          </div>
+        </div>
+      </section>
+
+      {stage === 'slides' && (
+        <div className="lesson-layout">
+          <section className="lesson-stage-card">
+            <div className="lesson-step-tabs" aria-label="课程环节">
+              {lesson.slides.map((slide, index) => (
+                <button
+                  key={slide.kicker}
+                  type="button"
+                  className={`step-tab ${index === slideIndex ? 'is-current' : ''} ${index < slideIndex ? 'is-passed' : ''}`}
+                  onClick={() => goToSlide(index)}
+                >
+                  <span>{index < slideIndex ? <Check size={14} strokeWidth={3} /> : index + 1}</span>
+                  <small>{slide.kicker}</small>
+                </button>
+              ))}
+              <div className="step-tab step-tab-quiz">
+                <span>?</span>
+                <small>小问答</small>
+              </div>
+            </div>
+
+            <div className="lesson-progress-line">
+              <span style={{ width: `${((slideIndex + 1) / (lesson.slides.length + 1)) * 100}%` }} />
+            </div>
+
+            <div className="lesson-slide">
+              <span className="slide-kicker">
+                <Sparkles size={15} /> {currentSlide.kicker}
+              </span>
+              <h2>{currentSlide.title}</h2>
+              <p className="slide-body">{currentSlide.body}</p>
+
+              {currentSlide.bullets && (
+                <ul className="slide-bullets">
+                  {currentSlide.bullets.map((bullet, index) => (
+                    <li key={bullet}>
+                      <span className="bullet-number">{String(index + 1).padStart(2, '0')}</span>
+                      <span>{bullet}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {currentSlide.tip && (
+                <div className="slide-tip">
+                  <span className="slide-tip-icon">
+                    <Lightbulb size={19} />
+                  </span>
+                  <div>
+                    <strong>星星老师的小提醒</strong>
+                    <p>{currentSlide.tip}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="lesson-stage-footer">
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => goToSlide(slideIndex - 1)}
+                disabled={slideIndex === 0}
+              >
+                <ArrowLeft size={17} /> 上一页
+              </button>
+              <span className="slide-counter">
+                {slideIndex + 1} / {lesson.slides.length}
+              </span>
+              {isLastSlide ? (
+                <button type="button" className="btn btn-primary btn-lg" onClick={startQuiz}>
+                  去做小问答
+                  <ArrowRight size={18} />
+                </button>
+              ) : (
+                <button type="button" className="btn btn-primary" onClick={() => goToSlide(slideIndex + 1)}>
+                  下一页
+                  <ArrowRight size={17} />
+                </button>
+              )}
+            </div>
+          </section>
+
+          <aside className="lesson-keyboard-panel">
+            <div className="panel-head">
+              <div>
+                <span className="section-kicker">FINGER GUIDE</span>
+                <h2>指法小助手</h2>
+              </div>
+              <span className="live-pill">
+                <i /> 实时提示
+              </span>
+            </div>
+
+            <FingerBadge char={demoChar} size="large" />
+
+            <div className="demo-key-picker">
+              <span>点一点，看看谁来敲：</span>
+              <div>
+                {(currentSlide.focusKeys ?? lesson.focusKeys).map((key) => {
+                  const normalized = key === 'space' ? ' ' : key;
+                  const finger = fingerOfBaseKey(normalized);
+                  const active = demoKey === key;
+                  return (
+                    <button
+                      type="button"
+                      key={key}
+                      className={`demo-key-btn ${active ? 'is-active' : ''}`}
+                      style={{ '--chip-color': finger.color, '--chip-soft': finger.soft } as CSSProperties}
+                      onClick={() => setDemoKey(key)}
+                    >
+                      {key === 'space' ? '空格' : key.toUpperCase()}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <Keyboard highlightKey={demoChar} showLegend compact />
+
+            <div className="lesson-mascot-tip">
+              <img src={assetUrl('media/hero-mascot.webp')} alt="" />
+              <div>
+                <strong>星芽说</strong>
+                <p>{lesson.mascotLine}</p>
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {stage === 'quiz' && currentQuestion && (
+        <section className="quiz-card">
+          <div className="quiz-head">
+            <div>
+              <span className="page-kicker">
+                <Target size={15} /> 知识小问答
+              </span>
+              <h2>看看这节课，你记住了多少？</h2>
+            </div>
+            <div className="quiz-progress-dots">
+              {lesson.quiz.map((question, index) => (
+                <span
+                  key={question.id}
+                  className={`${index === questionIndex ? 'is-current' : ''} ${index < questionIndex ? 'is-done' : ''}`}
+                >
+                  {index < questionIndex ? <Check size={13} strokeWidth={3} /> : index + 1}
+                </span>
+              ))}
+            </div>
+          </div>
+          <div className="quiz-progress-line">
+            <span style={{ width: `${((questionIndex + (selectedAnswer !== null ? 1 : 0)) / lesson.quiz.length) * 100}%` }} />
+          </div>
+
+          <div className="quiz-question">
+            <span className="quiz-question-number">
+              第 {questionIndex + 1} 题 / 共 {lesson.quiz.length} 题
+            </span>
+            <h3>{currentQuestion.prompt}</h3>
+            <div className="quiz-options">
+              {currentQuestion.options.map((option, optionIndex) => {
+                const answered = selectedAnswer !== null;
+                const isCorrect = optionIndex === currentQuestion.answer;
+                const isSelected = selectedAnswer === optionIndex;
+                const stateClass = !answered
+                  ? ''
+                  : isCorrect
+                    ? 'is-correct'
+                    : isSelected
+                      ? 'is-wrong'
+                      : 'is-dimmed';
+                return (
+                  <button
+                    type="button"
+                    key={option}
+                    className={`quiz-option ${stateClass}`}
+                    onClick={() => chooseAnswer(optionIndex)}
+                    disabled={answered}
+                  >
+                    <span className="option-letter">{String.fromCharCode(65 + optionIndex)}</span>
+                    <span className="option-text">{option}</span>
+                    <span className="option-result">
+                      {answered && isCorrect && <CheckCircle2 size={21} />}
+                      {answered && isSelected && !isCorrect && <X size={21} />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {selectedAnswer !== null && (
+              <div className={`quiz-feedback ${selectedAnswer === currentQuestion.answer ? 'is-correct' : 'is-wrong'}`}>
+                <span className="quiz-feedback-icon">
+                  {selectedAnswer === currentQuestion.answer ? <CheckCircle2 size={24} /> : <Lightbulb size={24} />}
+                </span>
+                <div>
+                  <strong>
+                    {selectedAnswer === currentQuestion.answer ? '答对啦，真棒！' : '没关系，记住它就是进步！'}
+                  </strong>
+                  <p>{currentQuestion.explain}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="quiz-footer">
+            <button type="button" className="btn btn-ghost" onClick={() => setStage('slides')}>
+              <ArrowLeft size={17} /> 回去看看知识卡
+            </button>
+            <div className="quiz-footer-right">
+              <span>已答对 {correctCount} 题</span>
+              <button
+                type="button"
+                className="btn btn-primary btn-lg"
+                onClick={nextQuestion}
+                disabled={selectedAnswer === null}
+              >
+                {isLastQuestion ? '完成本课' : '下一题'}
+                {isLastQuestion ? <Trophy size={18} /> : <ArrowRight size={18} />}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
