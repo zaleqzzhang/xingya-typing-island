@@ -17,7 +17,6 @@ import {
   Sparkles,
   Star,
   Target,
-  TriangleAlert,
   Trophy,
   Volume2,
   X,
@@ -142,10 +141,6 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
   }
 
   const currentSlide = lesson.slides[slideIndex];
-  const foundPitfallIndex = lesson.slides.findIndex((slide) => slide.kicker === '易错提醒');
-  const pitfallIndex = foundPitfallIndex >= 0 ? foundPitfallIndex : lesson.slides.length - 1;
-  const pitfallSlide = lesson.slides[pitfallIndex];
-  const isOnPitfallSlide = slideIndex === pitfallIndex;
   const currentQuestion = lesson.quiz[questionIndex];
   const isLastSlide = slideIndex === lesson.slides.length - 1;
   const isLastQuestion = questionIndex === lesson.quiz.length - 1;
@@ -546,7 +541,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
                     slideIndex={slideIndex}
                     demoKey={demoKey}
                     onSelectKey={setDemoKey}
-                    size="panel"
+                    size="theater"
                     narrationPlaying={slideNarrationPlaying}
                     narrationProgress={slideNarrationProgress}
                     onToggleNarration={toggleSlideNarration}
@@ -580,7 +575,17 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
                 </div>
 
                 <div className="magic-main-col magic-main-keys">
-                  <Keyboard highlightKey={demoChar} showLegend compact />
+                  <div className="magic-main-keys-head">
+                    <strong>指法提示键盘</strong>
+                    <span>点一点任意键，看看用哪根手指敲</span>
+                  </div>
+
+                  <Keyboard
+                    highlightKey={demoChar}
+                    showLegend
+                    compact
+                    onKeyClick={(key) => setDemoKey(key === ' ' ? 'space' : key)}
+                  />
 
                   <div className="lesson-mascot-tip">
                     <img src={assetUrl('media/hero-mascot.webp')} alt="" />
@@ -632,64 +637,6 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
                 )}
               </div>
             </section>
-
-            <aside className="lesson-pitfall-panel" aria-label="易错提醒">
-              <header className="pitfall-head">
-                <span className="section-kicker">COMMON PITFALLS · 避坑指南</span>
-                <h3>
-                  <TriangleAlert size={19} /> 易错提醒
-                </h3>
-                <p>本课最容易踩的小陷阱，练之前先看一眼</p>
-              </header>
-
-              <div className={`pitfall-card ${isOnPitfallSlide ? 'is-current' : ''}`}>
-                <span className="pitfall-slide-kicker">
-                  {pitfallSlide.kicker} · {pitfallSlide.title}
-                </span>
-                <p className="pitfall-body">{pitfallSlide.body}</p>
-                {pitfallSlide.bullets && (
-                  <ul className="pitfall-list">
-                    {pitfallSlide.bullets.map((bullet, index) => (
-                      <li key={bullet}>
-                        <span className="pitfall-num">{String(index + 1).padStart(2, '0')}</span>
-                        <span>{bullet}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {pitfallSlide.tip && (
-                  <div className="pitfall-tip">
-                    <Lightbulb size={16} />
-                    <div>
-                      <strong>星星老师的小提醒</strong>
-                      <p>{pitfallSlide.tip}</p>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <button
-                type="button"
-                className={`pitfall-jump-btn ${isOnPitfallSlide ? 'is-current' : ''}`}
-                onClick={() => goToSlide(pitfallIndex)}
-              >
-                {isOnPitfallSlide ? '正在学习本页' : '去学习易错提醒'}
-                <ArrowRight size={16} />
-              </button>
-
-              <div className="pitfall-quiz-cta">
-                <span className="pitfall-quiz-icon">
-                  <Target size={17} />
-                </span>
-                <div>
-                  <strong>学完了？去小问答试试</strong>
-                  <small>3 道题，看看你记住了多少</small>
-                </div>
-                <button type="button" className="btn btn-white" onClick={startQuiz}>
-                  去小问答
-                </button>
-              </div>
-            </aside>
           </div>
         </>
       )}

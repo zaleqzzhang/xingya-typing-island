@@ -74,7 +74,7 @@ describe('curriculum integrity', () => {
     expect(PRACTICE_MODES.every((mode) => /\.webp$/.test(mode.cover ?? ''))).toBe(true);
   });
 
-  it('gives every lesson a 易错提醒 slide for the secondary pitfalls panel', () => {
+  it('keeps a 易错提醒 knowledge card in every lesson', () => {
     for (const lesson of LESSONS) {
       const pitfalls = lesson.slides.filter((slide) => slide.kicker === '易错提醒');
       expect(pitfalls, lesson.id).toHaveLength(1);
