@@ -34,6 +34,7 @@
   --font-round: "SF Pro Rounded", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC",
     system-ui, sans-serif;
   --teacher-dock-safe-bottom: 128px;
+  --teacher-dock-safe-right: 356px;
 }
 
 *,
@@ -3924,7 +3925,7 @@ button.key:hover {
   justify-content: space-between;
   gap: 12px;
   margin-top: 22px;
-  padding-top: 17px;
+  padding: 17px var(--teacher-dock-safe-right) 0 0;
   border-top: 1px solid var(--line-2);
 }
 
@@ -4270,7 +4271,7 @@ button.key:hover {
   justify-content: space-between;
   gap: 12px;
   margin-top: 24px;
-  padding-top: 18px;
+  padding: 18px var(--teacher-dock-safe-right) 0 0;
   border-top: 1px solid var(--line-2);
 }
 
@@ -10600,8 +10601,22 @@ button.key:hover {
 
 .magic-main-footer {
   margin-top: 2px;
-  padding-top: 15px;
+  padding: 15px var(--teacher-dock-safe-right) 0 0;
   border-top: 1px solid var(--line-2);
+}
+
+@media (max-width: 760px) {
+  .magic-main-footer,
+  .lesson-stage-footer,
+  .quiz-footer {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 720px) {
+  :root {
+    --teacher-dock-safe-right: 0px;
+  }
 }
 
 @media (max-width: 900px) {
