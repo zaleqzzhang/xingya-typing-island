@@ -862,6 +862,20 @@ select:focus-visible {
   transform: translateY(-2px);
 }
 
+.narration-btn:disabled,
+.narration-icon:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+  transform: none;
+  box-shadow: none;
+}
+
+.narration-btn:disabled:hover,
+.narration-icon:disabled:hover {
+  transform: none;
+  box-shadow: none;
+}
+
 .narration-soft {
   color: #c44d3b;
   background: #fff3ec;
@@ -6753,6 +6767,19 @@ button.key:hover {
   font-size: 9px;
   font-weight: 700;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-audio-muted {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  margin-top: 1px;
+  color: #c44d3b;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1.2;
   white-space: nowrap;
 }
 

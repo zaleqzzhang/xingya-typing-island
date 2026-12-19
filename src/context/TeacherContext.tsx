@@ -10,8 +10,13 @@ import {
 } from 'react';
 import { useApp } from './AppContext';
 import { useHashRoute, navigate } from '../hooks/useHashRoute';
-import { isSpeechSynthesisSupported, speakText, stopSpeaking } from '../lib/audio';
-import { buildPageContext, getQuickPrompts } from '../lib/teacher';
+import {
+  isSpeechSynthesisSupported,
+  setBackgroundAudioSuppressed,
+  speakText,
+  stopSpeaking,
+} from '../lib/audio';
+import { buildPageContext, getQuickPrompts, shouldSuppressBackgroundAudio } from '../lib/teacher';
 import {
   buildMessages,
   detectSensitiveInfo,
@@ -162,6 +167,7 @@ interface TeacherContextValue {
   quickActive: boolean;
   teacherEngaged: boolean;
   teacherAudioActive: boolean;
+  backgroundAudioSuppressed: boolean;
   unread: boolean;
   voiceSupported: boolean;
   ttsSupported: boolean;
@@ -265,6 +271,28 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
   composerFocusedRef.current = composerFocused;
   pathRef.current = path;
   pageContextRef.current = pageContext;
+
+  const backgroundAudioSuppressed = shouldSuppressBackgroundAudio({
+    panelOpen,
+    quickActive,
+    composerFocused,
+    listening,
+    recording,
+    transcribing,
+    sending,
+    speaking,
+  });
+
+  useEffect(() => {
+    setBackgroundAudioSuppressed(backgroundAudioSuppressed);
+  }, [backgroundAudioSuppressed]);
+
+  useEffect(
+    () => () => {
+      setBackgroundAudioSuppressed(false);
+    },
+    [],
+  );
 
   const stopTeacherSpeech = () => {
     speechTokenRef.current += 1;
@@ -572,6 +600,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
       setSpeaking(true);
       const started = speakText(text, {
         rate: settings.voiceRate,
+        foreground: true,
         onStart: () => {
           if (mountedRef.current && speechTokenRef.current === token) setSpeaking(true);
         },
@@ -1032,6 +1061,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     quickActive,
     teacherEngaged,
     teacherAudioActive,
+    backgroundAudioSuppressed,
     unread,
     voiceSupported,
     ttsSupported,

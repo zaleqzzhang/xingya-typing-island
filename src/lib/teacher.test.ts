@@ -1,5 +1,40 @@
 import { describe, expect, it } from 'vitest';
-import { buildPageContext, getQuickPrompts } from './teacher';
+import {
+  buildPageContext,
+  getQuickPrompts,
+  shouldSuppressBackgroundAudio,
+  type TeacherConversationAudioState,
+} from './teacher';
+
+const IDLE_TEACHER_AUDIO: TeacherConversationAudioState = {
+  panelOpen: false,
+  quickActive: false,
+  composerFocused: false,
+  listening: false,
+  recording: false,
+  transcribing: false,
+  sending: false,
+  speaking: false,
+};
+
+describe('teacher conversation background audio', () => {
+  it('keeps background audio available while the teacher is idle and closed', () => {
+    expect(shouldSuppressBackgroundAudio(IDLE_TEACHER_AUDIO)).toBe(false);
+  });
+
+  it.each([
+    'panelOpen',
+    'quickActive',
+    'composerFocused',
+    'listening',
+    'recording',
+    'transcribing',
+    'sending',
+    'speaking',
+  ] as const)('suppresses background audio during %s', (state) => {
+    expect(shouldSuppressBackgroundAudio({ ...IDLE_TEACHER_AUDIO, [state]: true })).toBe(true);
+  });
+});
 
 describe('global teacher page context', () => {
   it('provides lesson context and lesson-specific quick prompts', () => {

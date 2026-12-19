@@ -23,6 +23,7 @@ export function TeacherMiniDock() {
     interim,
     quickPrompts,
     teacherStatus,
+    backgroundAudioSuppressed,
     sendMessage,
     toggleListening,
     stopTeacherSpeech,
@@ -71,7 +72,10 @@ export function TeacherMiniDock() {
             <img src={assetUrl('media/teacher-avatar.webp')} alt="" />
             <div>
               <strong>星星老师</strong>
-              <small>{teacherStatus}</small>
+              <small>
+                {teacherStatus}
+                {backgroundAudioSuppressed ? ' · 背景音已静音' : ''}
+              </small>
             </div>
             <button
               type="button"

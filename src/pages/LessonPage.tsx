@@ -28,7 +28,13 @@ import { LESSON_MAP, LESSONS } from '../data/lessons';
 import { PRACTICE_MODE_MAP } from '../data/practice';
 import { NARRATION_DURATIONS, NARRATION_TRANSCRIPTS } from '../data/narration';
 import { getSlideNarration, slideIndexAtNarrationTime } from '../data/slideNarrations';
-import { assetUrl, playNarration, playSound, stopNarration, stopSpeaking } from '../lib/audio';
+import {
+  assetUrl,
+  playNarration,
+  playSound,
+  stopBackgroundSpeech,
+  stopNarration,
+} from '../lib/audio';
 import { SHIFTED_MAP, fingerOfBaseKey } from '../lib/fingers';
 import { keyFromKeyboardEventLike } from '../lib/keyboardInput';
 import { Confetti } from '../components/Confetti';
@@ -41,8 +47,8 @@ type Stage = 'slides' | 'quiz' | 'complete';
 
 export function LessonPage({ lessonId }: { lessonId: string }) {
   const { progress, completeLesson } = useApp();
-  const { teacherEngaged, teacherAudioActive, reportPageContext } = useTeacher();
-  const narrationBlocked = teacherEngaged || teacherAudioActive;
+  const { backgroundAudioSuppressed, reportPageContext } = useTeacher();
+  const narrationBlocked = backgroundAudioSuppressed;
   const lesson = LESSON_MAP[lessonId];
   const [stage, setStage] = useState<Stage>('slides');
   const [slideIndex, setSlideIndex] = useState(0);
@@ -119,7 +125,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
     if (!narrationBlocked) return;
     setAssistantExpanded(false);
     stopNarration();
-    stopSpeaking();
+    stopBackgroundSpeech();
     setSlideNarrationPlaying(false);
     setSlideNarrationProgress(0);
     setFullNarrationPlaying(false);
@@ -223,7 +229,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
 
   const startSlideNarration = (index: number) => {
     const narration = getSlideNarration(lesson.id, index);
-    if (!narration.file) return;
+    if (!narration.file || narrationBlockedRef.current) return;
     setSlideNarrationPlaying(true);
     setSlideNarrationProgress(0);
     playNarration(narration.file, {
@@ -256,13 +262,14 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
     setDemoKey(lesson.slides[nextIndex]?.focusKeys?.[0] ?? lesson.focusKeys[0] ?? 'f');
     if (!options.keepAudio) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      if (!options.fromFullNarration && progress.settings.narration) {
+      if (!options.fromFullNarration && progress.settings.narration && !narrationBlockedRef.current) {
         startSlideNarration(nextIndex);
       }
     }
   };
 
   const toggleSlideNarration = () => {
+    if (narrationBlockedRef.current) return;
     if (slideNarrationPlaying) {
       stopNarration();
       setSlideNarrationPlaying(false);
@@ -274,6 +281,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
   };
 
   const replaySlide = () => {
+    if (narrationBlockedRef.current) return;
     if (!progress.settings.narration && !slideNarrationPlaying) return;
     setReplayToken((token) => token + 1);
     startSlideNarration(slideIndexRef.current);
@@ -327,7 +335,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
     const isCorrect = optionIndex === currentQuestion.answer;
     if (isCorrect) setCorrectCount((count) => count + 1);
     playSound(isCorrect ? 'correct' : 'wrong', progress.settings.sound);
-    if (progress.settings.narration) {
+    if (progress.settings.narration && !narrationBlockedRef.current) {
       playNarration(isCorrect ? 'quiz-correct.m4a' : 'quiz-wrong.m4a');
     }
   };
@@ -349,7 +357,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
     playSound('complete', progress.settings.sound);
     if (result.firstTime) {
       window.setTimeout(() => {
-        if (progress.settings.narration) {
+        if (progress.settings.narration && !narrationBlockedRef.current) {
           playNarration(score === 100 ? 'feedback-great.m4a' : 'result-two.m4a');
         }
       }, 320);

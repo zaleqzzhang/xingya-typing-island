@@ -33,8 +33,8 @@ import {
   assetUrl,
   playNarration,
   playSound,
+  stopBackgroundSpeech,
   stopNarration,
-  stopSpeaking,
 } from '../lib/audio';
 import { getKeyHint } from '../lib/fingers';
 import { keyFromKeyboardEventLike, normalizeTypingKey } from '../lib/keyboardInput';
@@ -111,7 +111,7 @@ export function PracticeSessionPage({ modeId }: { modeId: string }) {
   useEffect(() => {
     clearTimers();
     stopNarration();
-    stopSpeaking();
+    stopBackgroundSpeech();
     phaseRef.current = 'ready';
     promptsRef.current = [];
     promptIndexRef.current = 0;
@@ -146,7 +146,7 @@ export function PracticeSessionPage({ modeId }: { modeId: string }) {
     return () => {
       clearTimers();
       stopNarration();
-      stopSpeaking();
+      stopBackgroundSpeech();
     };
   }, [modeId, clearTimers]);
 
@@ -211,7 +211,7 @@ export function PracticeSessionPage({ modeId }: { modeId: string }) {
     if (!mode) return;
     clearTimers();
     stopNarration();
-    stopSpeaking();
+    stopBackgroundSpeech();
     const seed = (Date.now() ^ Math.floor(Math.random() * 1_000_000_000)) >>> 0;
     const weakKeys = findWeakKeys(progress.keyStats, 3);
     const queue = buildPromptQueue(mode.id, progress.profile.gradeBand, weakKeys, seed);
@@ -377,7 +377,7 @@ export function PracticeSessionPage({ modeId }: { modeId: string }) {
         setElapsedMs(performance.now() - startedAtRef.current);
         setPausedByTeacher(true);
         stopNarration();
-        stopSpeaking();
+        stopBackgroundSpeech();
       }
       return;
     }

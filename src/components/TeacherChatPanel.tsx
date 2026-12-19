@@ -36,6 +36,7 @@ export function TeacherChatPanel({ variant }: { variant: 'full' | 'dock' }) {
     llmModel,
     ttsSupported,
     cloudTtsConfigured,
+    backgroundAudioSuppressed,
     capabilityNotice,
     quickPrompts,
     lastAssistantIndex,
@@ -82,6 +83,11 @@ export function TeacherChatPanel({ variant }: { variant: 'full' | 'dock' }) {
               {llmConfigured ? `大模型模式 · ${llmModel}` : '离线启发式老师 · 即开即用'}
               {cloudTtsConfigured ? ' · 云端朗读' : ''}
             </span>
+            {backgroundAudioSuppressed && (
+              <small className="chat-audio-muted">
+                <VolumeX size={11} /> 背景音已静音
+              </small>
+            )}
           </div>
         </div>
         <div className="chat-head-toggles">

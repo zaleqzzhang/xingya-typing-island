@@ -13,6 +13,30 @@ export const LESSON_QUICK_PROMPTS = ['这一页怎么打？', '给我一个记�
 export const PRACTICE_QUICK_PROMPTS = ['这题用什么手指？', '给我一个提示', '鼓励我一下'];
 export const GROWTH_QUICK_PROMPTS = ['我最弱的键是什么？', '下一步练什么？'];
 
+export interface TeacherConversationAudioState {
+  panelOpen: boolean;
+  quickActive: boolean;
+  composerFocused: boolean;
+  listening: boolean;
+  recording: boolean;
+  transcribing: boolean;
+  sending: boolean;
+  speaking: boolean;
+}
+
+export function shouldSuppressBackgroundAudio(state: TeacherConversationAudioState): boolean {
+  return (
+    state.panelOpen ||
+    state.quickActive ||
+    state.composerFocused ||
+    state.listening ||
+    state.recording ||
+    state.transcribing ||
+    state.sending ||
+    state.speaking
+  );
+}
+
 export function buildPageContext(path: string): string {
   const segments = path.split('/').filter(Boolean);
   const root = segments[0] ?? 'home';

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Volume2 } from 'lucide-react';
-import { playNarration, speakText, stopNarration, stopSpeaking } from '../lib/audio';
+import { useTeacher } from '../context/TeacherContext';
+import { playNarration, speakText, stopBackgroundSpeech, stopNarration } from '../lib/audio';
 
 interface NarrationButtonProps {
   file?: string;
@@ -29,6 +30,7 @@ export function NarrationButton({
 }: NarrationButtonProps) {
   const [internalPlaying, setInternalPlaying] = useState(false);
   const playing = playingOverride ?? internalPlaying;
+  const { backgroundAudioSuppressed } = useTeacher();
   const mountedRef = useRef(true);
   const sourceRef = useRef<'audio' | 'speech' | null>(null);
   const onPlayingChangeRef = useRef(onPlayingChange);
@@ -43,7 +45,7 @@ export function NarrationButton({
         onPlayingChangeRef.current?.(false);
       }
       if (sourceRef.current === 'speech') {
-        stopSpeaking();
+        stopBackgroundSpeech();
         onPlayingChangeRef.current?.(false);
       }
     };
@@ -77,13 +79,13 @@ export function NarrationButton({
   const handleClick = () => {
     if (playing) {
       stopNarration();
-      stopSpeaking();
+      stopBackgroundSpeech();
       finish();
       return;
     }
 
     stopNarration();
-    stopSpeaking();
+    stopBackgroundSpeech();
     if (file) {
       sourceRef.current = 'audio';
       setInternalPlaying(true);
@@ -108,8 +110,11 @@ export function NarrationButton({
         type="button"
         className={`icon-btn narration-icon ${playing ? 'is-playing' : ''} ${className}`}
         onClick={handleClick}
-        aria-label={playing ? '停止讲解' : label}
-        title={playing ? '停止讲解' : label}
+        disabled={backgroundAudioSuppressed}
+        aria-label={
+          backgroundAudioSuppressed ? '与星星老师聊天时已暂停背景音' : playing ? '停止讲解' : label
+        }
+        title={backgroundAudioSuppressed ? '与星星老师聊天时已暂停背景音' : playing ? '停止讲解' : label}
       >
         {playing ? <Pause size={18} fill="currentColor" /> : <Volume2 size={19} />}
       </button>
@@ -122,6 +127,8 @@ export function NarrationButton({
       className={`narration-btn narration-${variant} ${playing ? 'is-playing' : ''} ${className}`}
       onClick={handleClick}
       aria-pressed={playing}
+      disabled={backgroundAudioSuppressed}
+      title={backgroundAudioSuppressed ? '与星星老师聊天时已暂停背景音' : undefined}
     >
       <span className="narration-btn-icon">
         {playing ? <Pause size={16} fill="currentColor" /> : <Volume2 size={17} />}

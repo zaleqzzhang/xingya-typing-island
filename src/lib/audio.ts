@@ -5,6 +5,8 @@ let audioBus: { master: GainNode; compressor: DynamicsCompressorNode; noise: Aud
 let currentNarration: HTMLAudioElement | null = null;
 let currentNarrationEnd: (() => void) | null = null;
 let currentUtterance: SpeechSynthesisUtterance | null = null;
+let currentUtteranceChannel: 'background' | 'teacher' | null = null;
+let backgroundAudioSuppressed = false;
 
 export function assetUrl(path: string): string {
   const base = import.meta.env.BASE_URL || './';
@@ -34,7 +36,7 @@ function getBus(context: AudioContext) {
   compressor.attack.value = 0.003;
   compressor.release.value = 0.18;
   const master = context.createGain();
-  master.gain.value = 0.9;
+  master.gain.value = backgroundAudioSuppressed ? 0 : 0.9;
   compressor.connect(master);
   master.connect(context.destination);
 
@@ -48,6 +50,23 @@ function getBus(context: AudioContext) {
 
   audioBus = { master, compressor, noise };
   return audioBus;
+}
+
+function disconnectSoundEffectsBus(): void {
+  const bus = audioBus;
+  if (!bus) return;
+  audioBus = null;
+  try {
+    if (audioContext) {
+      const now = audioContext.currentTime;
+      bus.master.gain.cancelScheduledValues(now);
+      bus.master.gain.setValueAtTime(0, now);
+    }
+    bus.compressor.disconnect();
+    bus.master.disconnect();
+  } catch {
+    // The audio graph may already be disconnected during page teardown.
+  }
 }
 
 function connectWithPan(
@@ -168,7 +187,7 @@ function keyTap(context: AudioContext, start = 0, strength = 1, pan = 0): void {
 }
 
 export function playSound(kind: SoundKind, enabled = true): void {
-  if (!enabled) return;
+  if (!enabled || backgroundAudioSuppressed) return;
   const context = getAudioContext();
   if (!context) return;
 
@@ -235,9 +254,13 @@ export function playNarration(
     onTimeUpdate?: (currentTime: number) => void;
   } = {},
 ): HTMLAudioElement | null {
+  if (backgroundAudioSuppressed) {
+    callbacks.onError?.();
+    return null;
+  }
   if (typeof Audio === 'undefined') return null;
   stopNarration();
-  stopSpeaking();
+  stopBackgroundSpeech();
   const audio = new Audio(assetUrl(`audio/${file}`));
   currentNarration = audio;
   currentNarrationEnd = callbacks.onEnd ?? null;
@@ -270,10 +293,29 @@ export function playNarration(
 }
 
 export function stopSpeaking(): void {
+  currentUtterance = null;
+  currentUtteranceChannel = null;
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
   }
+}
+
+export function stopBackgroundSpeech(): void {
+  if (!currentUtterance || currentUtteranceChannel !== 'background') return;
   currentUtterance = null;
+  currentUtteranceChannel = null;
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+export function setBackgroundAudioSuppressed(suppressed: boolean): void {
+  if (backgroundAudioSuppressed === suppressed) return;
+  backgroundAudioSuppressed = suppressed;
+  if (!suppressed) return;
+  stopNarration();
+  stopBackgroundSpeech();
+  disconnectSoundEffectsBus();
 }
 
 export function isSpeechSynthesisSupported(): boolean {
@@ -296,11 +338,16 @@ export function speakText(
   text: string,
   options: {
     rate?: number;
+    foreground?: boolean;
     onStart?: () => void;
     onEnd?: () => void;
     onError?: () => void;
   } = {},
 ): boolean {
+  if (backgroundAudioSuppressed && !options.foreground) {
+    options.onError?.();
+    return false;
+  }
   if (!isSpeechSynthesisSupported()) {
     options.onError?.();
     return false;
@@ -316,15 +363,22 @@ export function speakText(
   if (voice) utterance.voice = voice;
   utterance.onstart = () => options.onStart?.();
   utterance.onend = () => {
-    if (currentUtterance === utterance) currentUtterance = null;
+    if (currentUtterance === utterance) {
+      currentUtterance = null;
+      currentUtteranceChannel = null;
+    }
     options.onEnd?.();
   };
   utterance.onerror = (event) => {
-    if (currentUtterance === utterance) currentUtterance = null;
+    if (currentUtterance === utterance) {
+      currentUtterance = null;
+      currentUtteranceChannel = null;
+    }
     if (event.error !== 'canceled' && event.error !== 'interrupted') options.onError?.();
     options.onEnd?.();
   };
   currentUtterance = utterance;
+  currentUtteranceChannel = options.foreground ? 'teacher' : 'background';
   window.speechSynthesis.speak(utterance);
   return true;
 }
