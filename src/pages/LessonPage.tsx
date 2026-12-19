@@ -28,7 +28,8 @@ import { PRACTICE_MODE_MAP } from '../data/practice';
 import { NARRATION_DURATIONS, NARRATION_TRANSCRIPTS } from '../data/narration';
 import { getSlideNarration, slideIndexAtNarrationTime } from '../data/slideNarrations';
 import { assetUrl, playNarration, playSound, stopNarration } from '../lib/audio';
-import { fingerOfBaseKey } from '../lib/fingers';
+import { SHIFTED_MAP, fingerOfBaseKey } from '../lib/fingers';
+import { keyFromKeyboardEventLike } from '../lib/keyboardInput';
 import { Confetti } from '../components/Confetti';
 import { FingerBadge, Keyboard } from '../components/Keyboard';
 import { MagicAnimation } from '../components/MagicAnimation';
@@ -51,6 +52,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
   const [assistantExpanded, setAssistantExpanded] = useState(false);
   const [slideNarrationPlaying, setSlideNarrationPlaying] = useState(false);
   const [slideNarrationProgress, setSlideNarrationProgress] = useState(0);
+  const [pressedKey, setPressedKey] = useState<string | null>(null);
   const [fullNarrationPlaying, setFullNarrationPlaying] = useState(false);
   const [replayToken, setReplayToken] = useState(0);
   const slideIndexRef = useRef(0);
@@ -121,6 +123,46 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [assistantExpanded]);
+
+  useEffect(() => {
+    if (!lesson || stage !== 'slides') {
+      setPressedKey(null);
+      return;
+    }
+    const isEditableTarget = (target: EventTarget | null) => {
+      const element = target as HTMLElement | null;
+      return Boolean(
+        element && (['INPUT', 'TEXTAREA', 'SELECT'].includes(element.tagName) || element.isContentEditable),
+      );
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isEditableTarget(event.target)) return;
+      if (document.querySelector('.modal-backdrop')) return;
+      const raw = keyFromKeyboardEventLike(event);
+      if (!raw) return;
+      const key = SHIFTED_MAP[raw] ?? raw;
+      event.preventDefault();
+      setPressedKey(key);
+      setDemoKey(key === ' ' ? 'space' : key);
+      playSound('click', progress.settings.sound);
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      const raw = keyFromKeyboardEventLike(event);
+      if (!raw) return;
+      const key = SHIFTED_MAP[raw] ?? raw;
+      setPressedKey((current) => (current === key ? null : current));
+    };
+    const onBlur = () => setPressedKey(null);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [lesson, stage, progress.settings.sound]);
 
   const nextLesson = useMemo(() => {
     if (!lesson) return undefined;
@@ -204,6 +246,16 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
     if (!progress.settings.narration && !slideNarrationPlaying) return;
     setReplayToken((token) => token + 1);
     startSlideNarration(slideIndexRef.current);
+  };
+
+  const handleOnScreenKeyClick = (key: string) => {
+    const base = key === ' ' ? ' ' : key.toLowerCase();
+    setDemoKey(base === ' ' ? 'space' : base);
+    setPressedKey(base);
+    window.setTimeout(() => {
+      setPressedKey((current) => (current === base ? null : current));
+    }, 160);
+    playSound('click', progress.settings.sound);
   };
 
   const handleFullNarrationPlaying = (playing: boolean) => {
@@ -549,6 +601,32 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
                     replayToken={replayToken}
                   />
 
+                  <div className="magic-main-keys">
+                    <div className="magic-main-keys-head">
+                      <strong>指法提示键盘</strong>
+                      <span className={`kb-hint ${pressedKey ? 'is-live' : ''}`}>
+                        {pressedKey ? (
+                          <>
+                            按下 <b>{pressedKey === ' ' ? '空格' : pressedKey.toUpperCase()}</b> ·{' '}
+                            {fingerOfBaseKey(pressedKey).label}
+                          </>
+                        ) : (
+                          '点一点任意键，或用电脑键盘敲一敲'
+                        )}
+                      </span>
+                    </div>
+
+                    <Keyboard
+                      highlightKey={demoChar}
+                      pressedKey={pressedKey}
+                      showLegend
+                      compact
+                      onKeyClick={handleOnScreenKeyClick}
+                    />
+                  </div>
+                </div>
+
+                <div className="magic-main-col magic-main-guide">
                   <FingerBadge char={demoChar} size="large" />
 
                   <div className="demo-key-picker">
@@ -572,20 +650,6 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
                       })}
                     </div>
                   </div>
-                </div>
-
-                <div className="magic-main-col magic-main-keys">
-                  <div className="magic-main-keys-head">
-                    <strong>指法提示键盘</strong>
-                    <span>点一点任意键，看看用哪根手指敲</span>
-                  </div>
-
-                  <Keyboard
-                    highlightKey={demoChar}
-                    showLegend
-                    compact
-                    onKeyClick={(key) => setDemoKey(key === ' ' ? 'space' : key)}
-                  />
 
                   <div className="lesson-mascot-tip">
                     <img src={assetUrl('media/hero-mascot.webp')} alt="" />
@@ -929,7 +993,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
                   </div>
                 </div>
 
-                <Keyboard highlightKey={demoChar} showLegend />
+                <Keyboard highlightKey={demoChar} pressedKey={pressedKey} showLegend />
 
                 <div className="lesson-mascot-tip magic-mascot-tip">
                   <img src={assetUrl('media/hero-mascot.webp')} alt="" />

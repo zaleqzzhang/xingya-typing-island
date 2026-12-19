@@ -10458,8 +10458,8 @@ button.key:hover {
 
 .magic-main-studio {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
-  gap: 16px;
+  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.75fr);
+  gap: 18px;
   align-items: start;
 }
 
@@ -10478,8 +10478,20 @@ button.key:hover {
   margin: 0;
 }
 
+.magic-main-keys {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
 .magic-main-keys .keyboard-wrap {
   width: 100%;
+}
+
+.magic-main-keys .key-pressed {
+  background: color-mix(in srgb, var(--key-soft) 68%, #fff) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--key-color) 36%, transparent) !important;
 }
 
 .magic-main-keys-head {
@@ -10497,17 +10509,36 @@ button.key:hover {
   font-weight: 900;
 }
 
-.magic-main-keys-head span {
+.kb-hint {
   color: var(--muted);
   font-size: 10px;
   font-weight: 700;
+  text-align: right;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
 }
 
-.magic-main-keys .lesson-mascot-tip {
+.kb-hint b {
+  color: var(--coral-deep);
+  font-family: var(--font-round);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.kb-hint.is-live {
+  padding: 2px 8px;
+  color: #b55543;
+  background: #fff1ea;
+  border: 1px solid #f5d9cd;
+  border-radius: 999px;
+}
+
+.magic-main-guide .lesson-mascot-tip {
   margin-top: 0;
 }
 
-.magic-main-keys .assistant-expand-cta {
+.magic-main-guide .assistant-expand-cta {
   margin-top: 0;
 }
 
