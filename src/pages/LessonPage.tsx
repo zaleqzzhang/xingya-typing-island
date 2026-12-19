@@ -30,6 +30,7 @@ import { assetUrl, playNarration, playSound, stopNarration } from '../lib/audio'
 import { fingerOfBaseKey } from '../lib/fingers';
 import { Confetti } from '../components/Confetti';
 import { FingerBadge, Keyboard } from '../components/Keyboard';
+import { MagicAnimation } from '../components/MagicAnimation';
 import { NarrationButton } from '../components/NarrationButton';
 import { Stars } from '../components/Stars';
 
@@ -440,6 +441,14 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
               </div>
             </div>
 
+            <MagicAnimation
+              lessonId={lesson.id}
+              slideIndex={slideIndex}
+              demoKey={demoKey}
+              onSelectKey={setDemoKey}
+              size="panel"
+            />
+
             <FingerBadge char={demoChar} size="large" />
 
             <div className="demo-key-picker">
@@ -732,6 +741,14 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
                     <i /> 实时同步
                   </span>
                 </div>
+
+                <MagicAnimation
+                  lessonId={lesson.id}
+                  slideIndex={slideIndex}
+                  demoKey={demoKey}
+                  onSelectKey={setDemoKey}
+                  size="theater"
+                />
 
                 <FingerBadge char={demoChar} size="large" />
 
