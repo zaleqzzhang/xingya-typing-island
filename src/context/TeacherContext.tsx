@@ -180,12 +180,21 @@ interface TeacherContextValue {
   setQuickActive: (value: boolean) => void;
   openPanel: () => void;
   closePanel: () => void;
+  dismissTeacher: () => void;
   expandToFullPage: () => void;
   openSettings: () => void;
   reportPageContext: (context: string | null) => void;
 }
 
 const TeacherContext = createContext<TeacherContextValue | null>(null);
+
+function blurTeacherDockFocus(): void {
+  if (typeof document === 'undefined') return;
+  const active = document.activeElement as HTMLElement | null;
+  if (active && (active.closest('.teacher-dock') || active.closest('.teacher-mini'))) {
+    active.blur();
+  }
+}
 
 export function TeacherProvider({ children }: { children: ReactNode }) {
   const { progress } = useApp();
@@ -388,6 +397,15 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     mediaStreamRef.current = null;
     audioChunksRef.current = [];
     if (mountedRef.current) setRecording(false);
+  };
+
+  const cancelPendingTeacherWork = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setSending(false);
+    sendingRef.current = false;
+    setTranscribing(false);
+    transcribingRef.current = false;
   };
 
   const startCloudRecording = async () => {
@@ -802,6 +820,8 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     quickActiveRef.current = value;
     setQuickActiveState(value);
     if (!value) {
+      cancelPendingTeacherWork();
+      blurTeacherDockFocus();
       stopListening();
       cancelCloudRecording();
       stopTeacherSpeech();
@@ -816,13 +836,29 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
   };
 
   const closePanel = () => {
+    cancelPendingTeacherWork();
     quickActiveRef.current = false;
     setQuickActiveState(false);
     setPanelOpen(false);
     setUnread(false);
+    blurTeacherDockFocus();
     stopListening();
     cancelCloudRecording();
     stopTeacherSpeech();
+  };
+
+  const dismissTeacher = () => {
+    if (panelOpenRef.current) {
+      closePanel();
+    } else if (quickActiveRef.current) {
+      setQuickActive(false);
+    } else {
+      cancelPendingTeacherWork();
+      blurTeacherDockFocus();
+      stopListening();
+      cancelCloudRecording();
+      stopTeacherSpeech();
+    }
   };
 
   const expandToFullPage = () => {
@@ -903,6 +939,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
       setQuickActiveState(false);
       setPanelOpen(false);
       setUnread(false);
+      blurTeacherDockFocus();
     } else if (focusRoute) {
       stopTeacherSpeech();
       stopListening();
@@ -983,6 +1020,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     setQuickActive,
     openPanel,
     closePanel,
+    dismissTeacher,
     expandToFullPage,
     openSettings,
     reportPageContext,
