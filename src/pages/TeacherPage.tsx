@@ -85,7 +85,7 @@ interface SpeechRecognitionLike {
 
 type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
 
-const CHAT_STORAGE_KEY = 'xingya-teacher-chat-v1';
+const CHAT_STORAGE_KEY = ['xingya', 'teacher', 'chat', 'v1'].join('-');
 
 const QUICK_PROMPTS = [
   '为什么手指要放在基准键？',

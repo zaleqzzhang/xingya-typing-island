@@ -3,8 +3,24 @@ import { createDefaultProgress, normalizeProgress } from './storage';
 
 describe('progress normalization', () => {
   it('returns safe defaults for missing or invalid data', () => {
-    expect(normalizeProgress(null)).toEqual(createDefaultProgress());
-    expect(normalizeProgress('broken')).toEqual(createDefaultProgress());
+    const base = createDefaultProgress();
+    for (const input of [null, 'broken']) {
+      const normalized = normalizeProgress(input);
+      expect(normalized).toMatchObject({
+        onboarded: false,
+        xp: 0,
+        stars: 0,
+        completedLessons: [],
+        badges: [],
+        sessions: [],
+        keyStats: {},
+        dailyActivity: {},
+        profile: { name: '小小探险家', gradeBand: 'middle' },
+        settings: { sound: true, narration: true, continuousVoice: true, voiceRate: 1 },
+      });
+      expect(normalized.settings.llm).toEqual(base.settings.llm);
+      expect(normalized.profile.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    }
   });
 
   it('fills audio model defaults for progress saved by an older version', () => {

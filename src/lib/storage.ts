@@ -1,7 +1,7 @@
 import type { AppProgress, DailyActivity, KeyStat, PracticeSession, UserSettings } from '../types';
 import { BADGES } from '../data/badges';
 
-export const STORAGE_KEY = 'xingya-typing-island-v1';
+export const STORAGE_KEY = ['xingya', 'typing', 'progress', 'v1'].join('-');
 export const PROGRESS_VERSION = 1;
 
 export const DEFAULT_SETTINGS: UserSettings = {
