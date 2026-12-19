@@ -36,6 +36,7 @@ import {
   stopSpeaking,
 } from '../lib/audio';
 import { getKeyHint } from '../lib/fingers';
+import { keyFromKeyboardEventLike, normalizeTypingKey } from '../lib/keyboardInput';
 import {
   calculateMetrics,
   findWeakKeys,
@@ -239,7 +240,9 @@ export function PracticeSessionPage({ modeId }: { modeId: string }) {
 
   const handleKey = (rawKey: string) => {
     if (phaseRef.current !== 'playing' || lockedRef.current) return;
-    if (typeof rawKey !== 'string' || rawKey.length !== 1) return;
+    if (typeof rawKey !== 'string') return;
+    const key = normalizeTypingKey(rawKey);
+    if (key.length !== 1) return;
 
     const queue = promptsRef.current;
     const activePrompt = queue[promptIndexRef.current];
@@ -247,7 +250,7 @@ export function PracticeSessionPage({ modeId }: { modeId: string }) {
     const expected = activePrompt.target[charIndexRef.current];
     if (expected === undefined) return;
 
-    const displayPressed = rawKey === ' ' ? ' ' : rawKey.toLowerCase();
+    const displayPressed = key === ' ' ? ' ' : key;
     setPressedKey(displayPressed);
     window.clearTimeout(pressedTimerRef.current);
     pressedTimerRef.current = window.setTimeout(() => setPressedKey(null), 130);
@@ -259,7 +262,7 @@ export function PracticeSessionPage({ modeId }: { modeId: string }) {
 
     window.clearTimeout(feedbackTimerRef.current);
 
-    if (rawKey === expected) {
+    if (key === expected) {
       correctRef.current += 1;
       comboRef.current += 1;
       maxComboRef.current = Math.max(maxComboRef.current, comboRef.current);
@@ -333,12 +336,12 @@ export function PracticeSessionPage({ modeId }: { modeId: string }) {
   useEffect(() => {
     if (phase !== 'playing') return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.key.length !== 1) return;
+      const key = keyFromKeyboardEventLike(event);
+      if (!key) return;
       const target = event.target as HTMLElement | null;
-      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      if (target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)) return;
       event.preventDefault();
-      handleKeyRef.current(event.key);
+      handleKeyRef.current(key);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
