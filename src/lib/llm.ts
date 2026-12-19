@@ -329,7 +329,7 @@ function isAbortError(error: unknown): boolean {
 }
 
 const LLM_NETWORK_HINT =
-  '暂时连不上大模型服务。请检查网络与 Base URL；如果使用 Magpie 等本机/自建网关，请把当前网页域名加入跨域白名单（Magpie：Settings → Network and sharing → Web pages），并确认接口没有被浏览器的 HTTPS/HTTP 安全策略拦截。';
+  '暂时连不上大模型服务。请检查网络与 Base URL；如果使用 Magpie 等本机/自建网关，请把当前网页域名加入跨域白名单（Magpie：Settings → Network and sharing → Web pages）；如果网关使用 HTTPS 自签名或私有 CA 证书，浏览器会报证书不受信任，请改用公开受信任证书（如 Let\'s Encrypt）或在设备上信任该 CA。';
 
 const CHAT_PARAM_FALLBACK_PATTERN =
   /(max_tokens|max_completion_tokens|temperature|reasoning_effort|unsupported\s+(?:parameter|value)|不支持的?参数)/i;

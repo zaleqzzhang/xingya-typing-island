@@ -315,7 +315,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
           <strong>连接失败排查：</strong>
           如果使用 Magpie 等本机或自建网关，请先把当前网页地址 <code>{pageAddressForCors}</code>{' '}
           加入网关的跨域白名单。Magpie 可在 <strong>Settings → Network and sharing → Web pages</strong>{' '}
-          中添加。如果 Base URL 使用 <code>http://</code> 且不是 localhost，请给网关启用 HTTPS（例如反向代理并配置证书），否则当前 HTTPS 页面会直接拦截。
+          中添加。如果 Base URL 使用 <code>http://</code> 且不是 localhost，请给网关启用 HTTPS（例如反向代理并配置证书），否则当前 HTTPS 页面会直接拦截；HTTPS 证书需由公开受信任 CA 签发（如 Let&apos;s Encrypt），私有 CA 需要每台设备手动信任。
         </p>
 
         <div className="privacy-note">
