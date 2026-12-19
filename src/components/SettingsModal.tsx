@@ -29,6 +29,13 @@ type TestState =
   | { status: 'success'; message: string }
   | { status: 'error'; message: string };
 
+function getPageAddressForCors(): string {
+  if (typeof window === 'undefined') return '当前站点';
+  return window.location.protocol === 'http:' || window.location.protocol === 'https:'
+    ? window.location.origin
+    : 'https://zaleqzzhang.github.io';
+}
+
 function Toggle({
   checked,
   onChange,
@@ -57,6 +64,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const [draft, setDraft] = useState<UserSettings>(progress.settings);
   const [showKey, setShowKey] = useState(false);
   const [testState, setTestState] = useState<TestState>({ status: 'idle', message: '' });
+  const pageAddressForCors = getPageAddressForCors();
 
   useEffect(() => {
     if (open) {
@@ -208,7 +216,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               placeholder="https://api.openai.com/v1"
               spellCheck={false}
             />
-            <small>填写到 /v1 这一层，系统会自动拼接 /chat/completions。</small>
+            <small>填写到 /v1 这一层，系统会自动拼接 /chat/completions；直接粘贴完整接口地址也可以。</small>
           </label>
           <label className="form-field">
             <span>模型名称</span>
@@ -302,6 +310,13 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
             </div>
           )}
         </div>
+
+        <p className="llm-cors-note">
+          <strong>连接失败排查：</strong>
+          如果使用 Magpie 等本机或自建网关，请先把当前网页地址 <code>{pageAddressForCors}</code>{' '}
+          加入网关的跨域白名单。Magpie 可在 <strong>Settings → Network and sharing → Web pages</strong>{' '}
+          中添加。如果 Base URL 使用 <code>http://</code> 且不是 localhost，请给网关启用 HTTPS（例如反向代理并配置证书），否则当前 HTTPS 页面会直接拦截。
+        </p>
 
         <div className="privacy-note">
           <ShieldCheck size={18} />

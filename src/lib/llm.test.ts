@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildMessages,
+  buildLlmEndpoint,
   detectSensitiveInfo,
   getOfflineReply,
   redactPersonalInfo,
+  requestLlmReply,
   sanitizeTeacherReply,
   synthesizeSpeech,
+  testLlmConnection,
   transcribeAudio,
   validateLlmSettings,
 } from './llm';
@@ -91,6 +94,169 @@ describe('LLM settings validation', () => {
     expect(validateLlmSettings({ ...LLM_SETTINGS, baseUrl: 'not-a-url' })).toContain('格式');
     expect(validateLlmSettings({ ...LLM_SETTINGS, baseUrl: 'ftp://example.com' })).toContain('http');
     expect(validateLlmSettings(LLM_SETTINGS)).toBeNull();
+  });
+
+  it('blocks insecure non-loopback HTTP endpoints on an HTTPS page', () => {
+    vi.stubGlobal('window', { location: { protocol: 'https:' } });
+    expect(
+      validateLlmSettings({ ...LLM_SETTINGS, baseUrl: 'http://192.168.1.20:3425/v1' }),
+    ).toContain('HTTPS');
+    expect(validateLlmSettings({ ...LLM_SETTINGS, baseUrl: 'http://127.0.0.1:3425/v1' })).toBeNull();
+    expect(validateLlmSettings({ ...LLM_SETTINGS, baseUrl: 'https://api.openai.com/v1' })).toBeNull();
+  });
+});
+
+describe('LLM connection compatibility', () => {
+  it('normalizes base URLs and already-complete endpoint paths', () => {
+    expect(buildLlmEndpoint('https://api.openai.com/v1/', '/chat/completions')).toBe(
+      'https://api.openai.com/v1/chat/completions',
+    );
+    expect(buildLlmEndpoint('https://api.openai.com/v1/chat/completions', '/chat/completions')).toBe(
+      'https://api.openai.com/v1/chat/completions',
+    );
+    expect(buildLlmEndpoint('https://api.openai.com/v1/chat/completions/', '/audio/speech')).toBe(
+      'https://api.openai.com/v1/audio/speech',
+    );
+    expect(buildLlmEndpoint('https://api.openai.com/v1/responses', '/chat/completions')).toBe(
+      'https://api.openai.com/v1/chat/completions',
+    );
+  });
+
+  it('sends a Chat Completions request and parses the teacher reply', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ choices: [{ message: { content: '先打准，再打快。' } }] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const reply = await requestLlmReply(LLM_SETTINGS, [{ role: 'user', content: '怎么练？' }]);
+    expect(reply).toBe('先打准，再打快。');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://api.openai.com/v1/chat/completions');
+    const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+    expect(body.model).toBe('gpt-4o-mini');
+    expect(body.max_tokens).toBe(260);
+    expect(body.temperature).toBe(0.65);
+  });
+
+  it('retries reasoning models with max_completion_tokens and no temperature', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              message:
+                "Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead.",
+            },
+          }),
+          { status: 400, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ choices: [{ message: { content: '连接成功' } }] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+    await testLlmConnection({
+      ...LLM_SETTINGS,
+      baseUrl: 'https://api.openai.com/v1/chat/completions',
+      model: 'o3-mini',
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const [firstUrl] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const [secondUrl, secondInit] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(firstUrl).toBe('https://api.openai.com/v1/chat/completions');
+    expect(secondUrl).toBe('https://api.openai.com/v1/chat/completions');
+    const secondBody = JSON.parse(String(secondInit.body)) as Record<string, unknown>;
+    expect(secondBody.max_completion_tokens).toBeGreaterThanOrEqual(1024);
+    expect(secondBody.max_tokens).toBeUndefined();
+    expect(secondBody.temperature).toBeUndefined();
+  });
+
+  it('accepts legacy choices[0].text responses', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ choices: [{ text: '手指要回到基准键。' }] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    );
+    await expect(requestLlmReply(LLM_SETTINGS, [{ role: 'user', content: '你好' }])).resolves.toBe(
+      '手指要回到基准键。',
+    );
+  });
+
+  it('explains forbidden, missing endpoint and empty-content failures', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error: { message: 'permission denied' } }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    );
+    await expect(requestLlmReply(LLM_SETTINGS, [{ role: 'user', content: '你好' }])).rejects.toThrow(
+      /403.*跨域/,
+    );
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error: { message: 'model not found' } }), {
+          status: 404,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    );
+    await expect(requestLlmReply(LLM_SETTINGS, [{ role: 'user', content: '你好' }])).rejects.toThrow(
+      /404.*Base URL/,
+    );
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ choices: [{ message: { content: '   ' } }] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    );
+    await expect(requestLlmReply(LLM_SETTINGS, [{ role: 'user', content: '你好' }])).rejects.toThrow(
+      '没有返回文字',
+    );
+  });
+
+  it('turns browser fetch failures into a CORS and mixed-content hint', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    await expect(requestLlmReply(LLM_SETTINGS, [{ role: 'user', content: '你好' }])).rejects.toThrow(
+      /跨域白名单.*Magpie/,
+    );
+  });
+
+  it('times out a connection test instead of waiting forever', async () => {
+    const fetchMock = vi.fn(
+      (_input: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          const signal = init?.signal;
+          if (signal?.aborted) {
+            reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+            return;
+          }
+          signal?.addEventListener('abort', () => {
+            reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+          });
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(testLlmConnection(LLM_SETTINGS, 15)).rejects.toThrow('连接测试超时');
   });
 });
 

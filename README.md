@@ -117,6 +117,14 @@
 
 > 说明：GitHub Pages 是纯静态站点，因此大模型采用“家长自备 Key / 兼容代理地址”的 BYOK 方式。若面向学校或班级大规模使用，建议把 Base URL 指向自建的兼容代理，以集中管理额度与审计。
 
+### 大模型连接测试失败排查
+
+- **HTTPS 页面不能请求普通 HTTP 网关**：线上站点是 `https://`，浏览器会拦截 `http://` 的非 localhost 地址。请为 LiteLLM、Magpie 或其他自建网关配置 HTTPS 反向代理与证书，再把 `https://.../v1` 填入 Base URL。
+- **Magpie 本机网关需要放行网页域名**：在 Magpie 的 `Settings → Network and sharing → Web pages` 中加入 `https://zaleqzzhang.github.io`，否则浏览器的跨域预检会收到 403。
+- **Base URL 可直接粘贴完整接口地址**：填到 `/v1` 或完整粘贴 `/chat/completions` 都可以，系统会自动规范化，不会重复拼接。
+- **推理模型参数自动兼容**：`o1`、`o3`、`gpt-5` 等模型不接受旧版 `max_tokens` 或自定义 `temperature` 时，系统会自动改用 `max_completion_tokens` 并重试一次。
+- **连接测试有 20 秒超时**：超时、跨域、401/403、404 与空回复都会显示针对性的排查提示，不再只显示笼统的“暂时连不上”。
+
 ### 4. 成长档案
 
 - 等级与 XP 进度、累计星星、连续学习天数、累计练习分钟

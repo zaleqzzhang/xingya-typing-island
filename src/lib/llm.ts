@@ -244,16 +244,135 @@ export function buildMessages(
 export function validateLlmSettings(settings: LlmSettings): string | null {
   if (!settings.apiKey.trim()) return '还没有填写 API Key。';
   if (!settings.model.trim()) return '还没有填写模型名称。';
+  let url: URL;
   try {
-    const url = new URL(settings.baseUrl);
-    if (!['http:', 'https:'].includes(url.protocol)) return '接口地址需要以 http:// 或 https:// 开头。';
+    url = new URL(settings.baseUrl.trim());
   } catch {
     return '接口地址格式不正确。';
+  }
+  if (!['http:', 'https:'].includes(url.protocol)) return '接口地址需要以 http:// 或 https:// 开头。';
+  const isLoopback = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(url.hostname);
+  if (
+    typeof window !== 'undefined' &&
+    window.location?.protocol === 'https:' &&
+    url.protocol === 'http:' &&
+    !isLoopback
+  ) {
+    return '当前页面是 HTTPS，浏览器会拦截不安全的 http:// 接口地址。请给网关配置 HTTPS（例如反向代理和证书），或改用 https:// 的兼容服务。';
   }
   return null;
 }
 
-export async function requestLlmReply(
+export type LlmEndpointPath = '/chat/completions' | '/audio/transcriptions' | '/audio/speech';
+
+export function buildLlmEndpoint(baseUrl: string, path: LlmEndpointPath): string {
+  const raw = baseUrl.trim();
+  try {
+    const url = new URL(raw);
+    url.pathname = url.pathname
+      .replace(/\/+$/, '')
+      .replace(/\/(?:chat\/completions|audio\/transcriptions|audio\/speech|responses)$/i, '')
+      .replace(/\/+$/, '');
+    url.pathname = `${url.pathname}${path}`;
+    return url.toString();
+  } catch {
+    const base = raw
+      .replace(/\/+$/, '')
+      .replace(/\/(?:chat\/completions|audio\/transcriptions|audio\/speech|responses)$/i, '');
+    return `${base}${path}`;
+  }
+}
+
+interface ApiErrorPayload {
+  error?: string | { message?: unknown };
+  message?: unknown;
+  detail?: unknown;
+}
+
+async function readApiErrorDetail(response: Response): Promise<string> {
+  try {
+    const raw = await response.text();
+    if (!raw.trim()) return '';
+    try {
+      const data = JSON.parse(raw) as ApiErrorPayload;
+      const candidate =
+        typeof data.error === 'string'
+          ? data.error
+          : data.error?.message ?? data.message ?? data.detail;
+      return typeof candidate === 'string' ? candidate.replace(/\s+/g, ' ').trim().slice(0, 140) : '';
+    } catch {
+      return raw.replace(/\s+/g, ' ').trim().slice(0, 120);
+    }
+  } catch {
+    return '';
+  }
+}
+
+function isAbortError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'name' in error &&
+    (error as { name?: unknown }).name === 'AbortError'
+  );
+}
+
+const LLM_NETWORK_HINT =
+  '暂时连不上大模型服务。请检查网络与 Base URL；如果使用 Magpie 等本机/自建网关，请把当前网页域名加入跨域白名单（Magpie：Settings → Network and sharing → Web pages），并确认接口没有被浏览器的 HTTPS/HTTP 安全策略拦截。';
+
+const CHAT_PARAM_FALLBACK_PATTERN =
+  /(max_tokens|max_completion_tokens|temperature|reasoning_effort|unsupported\s+(?:parameter|value)|不支持的?参数)/i;
+
+interface ChatCompletionPayload {
+  choices?: Array<{
+    message?: {
+      content?: string | Array<{ type?: string; text?: string }> | null;
+    };
+    text?: string;
+  }>;
+  output_text?: string;
+}
+
+function extractChatText(data: ChatCompletionPayload): string {
+  const choice = data.choices?.[0];
+  const content = choice?.message?.content;
+  if (typeof content === 'string') return content.trim();
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => (typeof part?.text === 'string' ? part.text : ''))
+      .join('')
+      .trim();
+  }
+  if (typeof choice?.text === 'string') return choice.text.trim();
+  if (typeof data.output_text === 'string') return data.output_text.trim();
+  return '';
+}
+
+function chatHttpError(status: number, detail = ''): Error {
+  const suffix = detail ? ` 服务返回：${detail}` : '';
+  if (status === 401) {
+    return new Error(`API Key 没有通过验证（401），请检查 Key 是否正确或已经过期。${suffix}`);
+  }
+  if (status === 403) {
+    return new Error(
+      `服务拒绝访问（403）。请检查 API Key 与模型权限；如果使用 Magpie 等本机网关，请确认当前网页域名已加入跨域白名单。${suffix}`,
+    );
+  }
+  if (status === 404) {
+    return new Error(
+      `接口地址或模型名称可能不正确（404）。请确认 Base URL 填到 /v1 这一层；直接粘贴完整接口地址也已支持。${suffix}`,
+    );
+  }
+  if (status === 429) {
+    return new Error(`老师现在有点忙（429），请过一会儿再试，或者先用离线模式聊天。${suffix}`);
+  }
+  if (status >= 500) {
+    return new Error(`大模型服务暂时出错（${status}），请稍后再试。${suffix}`);
+  }
+  return new Error(`大模型服务返回了错误（${status}）。${suffix}`);
+}
+
+async function requestLlmText(
   settings: LlmSettings,
   messages: ChatMessage[],
   signal?: AbortSignal,
@@ -262,67 +381,92 @@ export async function requestLlmReply(
   const validationError = validateLlmSettings(settings);
   if (validationError) throw new Error(validationError);
 
-  const endpoint = `${settings.baseUrl.trim().replace(/\/+$/, '')}/chat/completions`;
-  let response: Response;
-  try {
-    response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${settings.apiKey.trim()}`,
-      },
-      body: JSON.stringify({
-        model: settings.model.trim(),
-        messages,
-        temperature: 0.65,
-        max_tokens: maxTokens,
-        stream: false,
-      }),
-      signal,
-    });
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') throw error;
-    throw new Error('暂时连不上大模型服务。请检查网络、接口地址，或先使用离线星星老师。');
-  }
-
-  if (!response.ok) {
-    if (response.status === 401 || response.status === 403) {
-      throw new Error('API Key 没有通过验证，请到设置里检查一下。');
-    }
-    if (response.status === 429) {
-      throw new Error('老师现在有点忙，请过一会儿再试，或者先用离线模式聊天。');
-    }
-    let detail = '';
+  const endpoint = buildLlmEndpoint(settings.baseUrl, '/chat/completions');
+  const send = async (useModernParameters: boolean): Promise<Response> => {
+    const body = useModernParameters
+      ? {
+          model: settings.model.trim(),
+          messages,
+          max_completion_tokens: Math.max(maxTokens, 1024),
+          stream: false,
+        }
+      : {
+          model: settings.model.trim(),
+          messages,
+          temperature: 0.65,
+          max_tokens: maxTokens,
+          stream: false,
+        };
     try {
-      const data = (await response.json()) as { error?: { message?: string } };
-      detail = data.error?.message ? `：${data.error.message.slice(0, 80)}` : '';
-    } catch {
-      // Ignore non-JSON error bodies.
+      return await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${settings.apiKey.trim()}`,
+        },
+        body: JSON.stringify(body),
+        signal,
+      });
+    } catch (error) {
+      if (isAbortError(error)) throw error;
+      throw new Error(LLM_NETWORK_HINT);
     }
-    throw new Error(`大模型服务返回了错误（${response.status}）${detail}`);
+  };
+
+  let response = await send(false);
+  let detail = '';
+  if (!response.ok) {
+    detail = await readApiErrorDetail(response);
+    if ((response.status === 400 || response.status === 422) && CHAT_PARAM_FALLBACK_PATTERN.test(detail)) {
+      response = await send(true);
+      detail = response.ok ? '' : await readApiErrorDetail(response);
+    }
+    if (!response.ok) throw chatHttpError(response.status, detail);
   }
 
-  const data = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string | Array<{ type?: string; text?: string }> } }>;
-  };
-  const content = data.choices?.[0]?.message?.content;
-  const text = Array.isArray(content)
-    ? content.map((part) => part.text ?? '').join('')
-    : (content ?? '');
-  return sanitizeTeacherReply(text);
+  let data: ChatCompletionPayload;
+  try {
+    data = (await response.json()) as ChatCompletionPayload;
+  } catch {
+    throw new Error('服务返回的内容不是有效的 JSON，请确认 Base URL 指向兼容 OpenAI Chat Completions 的接口。');
+  }
+  const text = extractChatText(data);
+  if (!text) {
+    throw new Error('大模型服务已响应，但没有返回文字。请检查模型名称，或为推理模型留出足够的输出额度。');
+  }
+  return text;
 }
 
-export async function testLlmConnection(settings: LlmSettings): Promise<void> {
-  const reply = await requestLlmReply(
-    settings,
-    [
-      { role: 'system', content: '你是一个连接测试助手。只回复“连接成功”四个字。' },
-      { role: 'user', content: '请确认连接。' },
-    ],
-    undefined,
-    16,
-  );
-  if (!reply) throw new Error('服务没有返回内容，请检查模型名称。');
+export async function requestLlmReply(
+  settings: LlmSettings,
+  messages: ChatMessage[],
+  signal?: AbortSignal,
+  maxTokens = 260,
+): Promise<string> {
+  return sanitizeTeacherReply(await requestLlmText(settings, messages, signal, maxTokens));
+}
+
+export async function testLlmConnection(settings: LlmSettings, timeoutMs = 20_000): Promise<void> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    await requestLlmText(
+      settings,
+      [
+        { role: 'system', content: '你是一个连接测试助手。只回复“连接成功”四个字。' },
+        { role: 'user', content: '请确认连接。' },
+      ],
+      controller.signal,
+      128,
+    );
+  } catch (error) {
+    if (isAbortError(error)) {
+      throw new Error('连接测试超时了。请检查网络、接口地址，或确认模型服务可以正常响应。');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function llmHttpError(status: number): Error {
@@ -342,7 +486,7 @@ export async function transcribeAudio(
   if (!settings.sttModel.trim()) throw new Error('请先在设置里填写语音识别模型。');
   if (audio.size < 200) throw new Error('录音太短了，请靠近麦克风多说几个字。');
 
-  const endpoint = `${settings.baseUrl.trim().replace(/\/+$/, '')}/audio/transcriptions`;
+  const endpoint = buildLlmEndpoint(settings.baseUrl, '/audio/transcriptions');
   const form = new FormData();
   const extension = audio.type.includes('ogg') ? 'ogg' : audio.type.includes('mp4') ? 'mp4' : 'webm';
   form.append('file', audio, `xingya-speech.${extension}`);
@@ -359,8 +503,8 @@ export async function transcribeAudio(
       signal,
     });
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') throw error;
-    throw new Error('暂时连不上云端语音识别服务，请检查网络，或先用文字输入。');
+    if (isAbortError(error)) throw error;
+    throw new Error('暂时连不上云端语音识别服务。请检查网络与接口地址，确认自建网关允许当前网页跨域访问，或先用文字输入。');
   }
   if (!response.ok) throw llmHttpError(response.status);
 
@@ -380,7 +524,7 @@ export async function synthesizeSpeech(
   if (!settings.ttsModel.trim()) throw new Error('请先在设置里填写语音合成模型。');
   if (!settings.ttsVoice.trim()) throw new Error('请先在设置里填写语音合成音色。');
 
-  const endpoint = `${settings.baseUrl.trim().replace(/\/+$/, '')}/audio/speech`;
+  const endpoint = buildLlmEndpoint(settings.baseUrl, '/audio/speech');
   let response: Response;
   try {
     response = await fetch(endpoint, {
@@ -398,8 +542,8 @@ export async function synthesizeSpeech(
       signal,
     });
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') throw error;
-    throw new Error('暂时连不上云端语音合成服务，请先阅读老师的文字回复。');
+    if (isAbortError(error)) throw error;
+    throw new Error('暂时连不上云端语音合成服务。请检查网络与接口地址，确认自建网关允许当前网页跨域访问，或先阅读老师的文字回复。');
   }
   if (!response.ok) throw llmHttpError(response.status);
 

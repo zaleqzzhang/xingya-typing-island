@@ -1717,6 +1717,27 @@ select:focus-visible {
   color: var(--muted);
 }
 
+.llm-cors-note {
+  margin: 11px 0 0;
+  padding: 10px 12px;
+  color: #6c6257;
+  background: #f6f8ff;
+  border: 1px solid #e2e8fb;
+  border-radius: 12px;
+  font-size: 10.5px;
+  line-height: 1.65;
+}
+
+.llm-cors-note code {
+  padding: 1px 5px;
+  color: #4d5f91;
+  background: #e9efff;
+  border-radius: 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  word-break: break-all;
+}
+
 .privacy-note {
   display: flex;
   align-items: flex-start;
