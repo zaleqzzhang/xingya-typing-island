@@ -10456,8 +10456,11 @@ button.key:hover {
 
 .magic-main-studio {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.75fr);
-  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
   align-items: start;
 }
 
@@ -10470,10 +10473,6 @@ button.key:hover {
 
 .magic-main-anim .magic-anim {
   margin-bottom: 0;
-}
-
-.magic-main-anim .demo-key-picker {
-  margin: 0;
 }
 
 .magic-main-keys {
@@ -10532,14 +10531,6 @@ button.key:hover {
   border-radius: 999px;
 }
 
-.magic-main-guide .lesson-mascot-tip {
-  margin-top: 0;
-}
-
-.magic-main-guide .assistant-expand-cta {
-  margin-top: 0;
-}
-
 .magic-main-footer {
   margin-top: 2px;
   padding-top: 15px;
@@ -10547,10 +10538,6 @@ button.key:hover {
 }
 
 @media (max-width: 900px) {
-  .magic-main-studio {
-    grid-template-columns: 1fr;
-  }
-
   .magic-main-bullets {
     grid-template-columns: 1fr;
   }

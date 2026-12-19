@@ -626,54 +626,6 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
                   </div>
                 </div>
 
-                <div className="magic-main-col magic-main-guide">
-                  <FingerBadge char={demoChar} size="large" />
-
-                  <div className="demo-key-picker">
-                    <span>点一点，看看谁来敲：</span>
-                    <div>
-                      {(currentSlide.focusKeys ?? lesson.focusKeys).map((key) => {
-                        const normalized = key === 'space' ? ' ' : key;
-                        const finger = fingerOfBaseKey(normalized);
-                        const active = demoKey === key;
-                        return (
-                          <button
-                            type="button"
-                            key={key}
-                            className={`demo-key-btn ${active ? 'is-active' : ''}`}
-                            style={{ '--chip-color': finger.color, '--chip-soft': finger.soft } as CSSProperties}
-                            onClick={() => setDemoKey(key)}
-                          >
-                            {key === 'space' ? '空格' : key.toUpperCase()}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="lesson-mascot-tip">
-                    <img src={assetUrl('media/hero-mascot.webp')} alt="" />
-                    <div>
-                      <strong>星芽说</strong>
-                      <p>{lesson.mascotLine}</p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    className="assistant-expand-cta"
-                    onClick={() => setAssistantExpanded(true)}
-                  >
-                    <span className="assistant-expand-cta-icon">
-                      <Maximize2 size={17} />
-                    </span>
-                    <span>
-                      <strong>展开大屏，边听边学</strong>
-                      <small>放大指法键盘，同时查看知识卡与老师原声</small>
-                    </span>
-                    <ArrowRight size={17} />
-                  </button>
-                </div>
               </div>
 
               <div className="lesson-stage-footer magic-main-footer">
