@@ -529,27 +529,42 @@ export async function synthesizeSpeech(
   if (!settings.ttsVoice.trim()) throw new Error('请先在设置里填写语音合成音色。');
 
   const endpoint = buildLlmEndpoint(settings.baseUrl, '/audio/speech');
-  let response: Response;
-  try {
-    response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${settings.apiKey.trim()}`,
-      },
-      body: JSON.stringify({
-        model: settings.ttsModel.trim(),
-        voice: settings.ttsVoice.trim(),
-        input: text.slice(0, 900),
-        response_format: 'mp3',
-      }),
-      signal,
-    });
-  } catch (error) {
-    if (isAbortError(error)) throw error;
-    throw new Error('暂时连不上云端语音合成服务。请检查网络与接口地址，确认自建网关允许当前网页跨域访问，或先阅读老师的文字回复。');
+  const requestFormat = async (format: 'mp3' | 'wav'): Promise<Response> => {
+    try {
+      return await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${settings.apiKey.trim()}`,
+        },
+        body: JSON.stringify({
+          model: settings.ttsModel.trim(),
+          voice: settings.ttsVoice.trim(),
+          input: text.slice(0, 900),
+          response_format: format,
+        }),
+        signal,
+      });
+    } catch (error) {
+      if (isAbortError(error)) throw error;
+      throw new Error('暂时连不上云端语音合成服务。请检查网络与接口地址，确认自建网关允许当前网页跨域访问，或先阅读老师的文字回复。');
+    }
+  };
+
+  const geminiTts = /gemini.*tts/i.test(settings.ttsModel);
+  let response = await requestFormat(geminiTts ? 'wav' : 'mp3');
+  if (!response.ok) {
+    if (!geminiTts && response.status === 400) {
+      const detail = await readApiErrorDetail(response);
+      if (/(response_format|mp3|wav|pcm)/i.test(detail)) {
+        response = await requestFormat('wav');
+      } else {
+        throw llmHttpError(response.status);
+      }
+    } else {
+      throw llmHttpError(response.status);
+    }
   }
-  if (!response.ok) throw llmHttpError(response.status);
 
   const blob = await response.blob();
   if (blob.size < 300 || (!blob.type.includes('audio') && !blob.type.includes('octet-stream'))) {

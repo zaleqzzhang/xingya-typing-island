@@ -317,6 +317,47 @@ describe('cloud voice fallbacks', () => {
     expect(body.response_format).toBe('mp3');
   });
 
+  it('uses WAV for Gemini TTS models and retries when a provider rejects MP3', async () => {
+    const geminiFetch = vi.fn().mockResolvedValue(
+      new Response(new Uint8Array(480), {
+        status: 200,
+        headers: { 'Content-Type': 'audio/wav' },
+      }),
+    );
+    vi.stubGlobal('fetch', geminiFetch);
+    const geminiBlob = await synthesizeSpeech(
+      { ...LLM_SETTINGS, ttsModel: 'free/gemini-3.8-flash-tts', ttsVoice: 'Sulafat' },
+      '先打准，再打快。',
+    );
+    expect(geminiBlob.type).toContain('audio');
+    expect(geminiFetch).toHaveBeenCalledTimes(1);
+    const [, geminiInit] = geminiFetch.mock.calls[0] as [string, RequestInit];
+    expect((JSON.parse(String(geminiInit.body)) as Record<string, string>).response_format).toBe('wav');
+
+    const fallbackFetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: { message: "Gemini TTS only produces raw PCM16 audio, response_format='mp3' is not supported." },
+          }),
+          { status: 400, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(new Uint8Array(480), {
+          status: 200,
+          headers: { 'Content-Type': 'audio/wav' },
+        }),
+      );
+    vi.stubGlobal('fetch', fallbackFetch);
+    const fallbackBlob = await synthesizeSpeech(LLM_SETTINGS, '先打准，再打快。');
+    expect(fallbackBlob.size).toBe(480);
+    expect(fallbackFetch).toHaveBeenCalledTimes(2);
+    const [, fallbackInit] = fallbackFetch.mock.calls[1] as [string, RequestInit];
+    expect((JSON.parse(String(fallbackInit.body)) as Record<string, string>).response_format).toBe('wav');
+  });
+
   it('reports a clear error when a provider does not offer the voice endpoint', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 404 })));
     await expect(synthesizeSpeech(LLM_SETTINGS, '你好')).rejects.toThrow('不支持这个语音接口');
