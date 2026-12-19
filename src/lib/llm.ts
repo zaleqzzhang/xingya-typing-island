@@ -551,10 +551,10 @@ export async function synthesizeSpeech(
     }
   };
 
-  const geminiTts = /gemini.*tts/i.test(settings.ttsModel);
-  let response = await requestFormat(geminiTts ? 'wav' : 'mp3');
+  const wavFirstTts = /(?:gemini|hunyuan).*tts/i.test(settings.ttsModel);
+  let response = await requestFormat(wavFirstTts ? 'wav' : 'mp3');
   if (!response.ok) {
-    if (!geminiTts && response.status === 400) {
+    if (!wavFirstTts && response.status === 400) {
       const detail = await readApiErrorDetail(response);
       if (/(response_format|mp3|wav|pcm)/i.test(detail)) {
         response = await requestFormat('wav');

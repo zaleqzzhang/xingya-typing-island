@@ -284,7 +284,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               placeholder="coral"
               spellCheck={false}
             />
-            <small>常见音色：coral（温暖）、nova、shimmer、alloy；具体名称以服务商文档为准。</small>
+            <small>常见音色：coral（腾讯 Tenlai / OpenAI）、Sulafat（Gemini）、f191_female_cn_tts2.5_flash（混元）；模型与音色需要匹配。</small>
           </label>
         </div>
 

@@ -317,7 +317,7 @@ describe('cloud voice fallbacks', () => {
     expect(body.response_format).toBe('mp3');
   });
 
-  it('uses WAV for Gemini TTS models and retries when a provider rejects MP3', async () => {
+  it('uses WAV for Gemini/Hunyuan TTS models and retries when a provider rejects MP3', async () => {
     const geminiFetch = vi.fn().mockResolvedValue(
       new Response(new Uint8Array(480), {
         status: 200,
@@ -356,6 +356,25 @@ describe('cloud voice fallbacks', () => {
     expect(fallbackFetch).toHaveBeenCalledTimes(2);
     const [, fallbackInit] = fallbackFetch.mock.calls[1] as [string, RequestInit];
     expect((JSON.parse(String(fallbackInit.body)) as Record<string, string>).response_format).toBe('wav');
+
+    const hunyuanFetch = vi.fn().mockResolvedValue(
+      new Response(new Uint8Array(480), {
+        status: 200,
+        headers: { 'Content-Type': 'audio/wav' },
+      }),
+    );
+    vi.stubGlobal('fetch', hunyuanFetch);
+    await synthesizeSpeech(
+      {
+        ...LLM_SETTINGS,
+        ttsModel: 'free/tencent/hunyuan-tts-2.5',
+        ttsVoice: 'f191_female_cn_tts2.5_flash',
+      },
+      '先打准，再打快。',
+    );
+    expect(hunyuanFetch).toHaveBeenCalledTimes(1);
+    const [, hunyuanInit] = hunyuanFetch.mock.calls[0] as [string, RequestInit];
+    expect((JSON.parse(String(hunyuanInit.body)) as Record<string, string>).response_format).toBe('wav');
   });
 
   it('reports a clear error when a provider does not offer the voice endpoint', async () => {

@@ -128,7 +128,8 @@
 ### 语音聊天成本建议
 
 - **实时语音老师推荐**：`tencent/tenlai-tts-v1.0` + `coral`，延迟约 1 秒，适合一问一答的实时聊天。
-- **零成本方案**：`free/gemini-3.8-flash-tts` + `Sulafat`；Gemini TTS 仅支持 PCM/WAV，应用会自动改用 `wav`，但延迟明显更高，约 8 秒。
+- **免费低延迟方案**：`free/tencent/hunyuan-tts-2.5` + `f191_female_cn_tts2.5_flash`；应用会自动改用 `wav`，实测约 1.2 秒。
+- **零成本备用方案**：`free/gemini-3.8-flash-tts` + `Sulafat`；应用会自动改用 `wav`，但延迟明显更高，约 8–11 秒。
 - **课程讲解继续使用预生成音频**：固定的知识课讲解仍播放仓库内本地 m4a，不消耗实时语音额度。
 - **语音识别优先浏览器**：Chrome 支持 Web Speech API 时不会调用云端听写；只有不支持时才回退到 `tencent/wand-asr-v1`。
 
