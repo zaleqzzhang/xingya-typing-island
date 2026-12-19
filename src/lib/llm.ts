@@ -263,6 +263,10 @@ export function validateLlmSettings(settings: LlmSettings): string | null {
   return null;
 }
 
+export function isCloudTtsConfigured(settings: LlmSettings): boolean {
+  return Boolean(settings.apiKey.trim() && settings.ttsModel.trim() && settings.ttsVoice.trim());
+}
+
 export type LlmEndpointPath = '/chat/completions' | '/audio/transcriptions' | '/audio/speech';
 
 export function buildLlmEndpoint(baseUrl: string, path: LlmEndpointPath): string {

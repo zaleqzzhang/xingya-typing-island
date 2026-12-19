@@ -98,9 +98,9 @@
 
 星星老师提供三层能力，按环境自动选择：
 
-1. **浏览器原生语音**：优先使用 Web Speech API（`SpeechRecognition` 听写、`speechSynthesis` 朗读）。
+1. **浏览器原生语音**：语音识别优先使用 Web Speech API（`SpeechRecognition`）；朗读在未配置云端语音合成时使用 `speechSynthesis`。
 2. **离线启发式老师**：没有 API Key 也可用，覆盖坐姿、基准键、G/H 回位、Shift、拼音、弱键、提速、手小/手酸、盲打、故事与鼓励等意图，并根据孩子的真实弱键给出建议。
-3. **大模型 + 云端语音**：配置任意兼容 OpenAI Chat Completions 的服务后：
+3. **大模型 + 云端语音**：配置任意兼容 OpenAI Chat Completions 的服务后，老师回复优先使用云端自然语音，云端不可用时自动回退到浏览器朗读：
    - `/chat/completions`：自由问答，自动附带年级、课程进度、弱键和最近练习摘要
    - `/audio/transcriptions`：浏览器不支持内置听写时，录制麦克风音频并云端转写（默认模型 `whisper-1`）
    - `/audio/speech`：浏览器不支持内置朗读时，合成自然语音（默认模型 `gpt-4o-mini-tts`、音色 `coral`）

@@ -6949,6 +6949,11 @@ button.key:hover {
   background: #fff0d4;
 }
 
+.chat-source-greeting {
+  color: #5b6a8f;
+  background: #eef2ff;
+}
+
 .chat-read-btn {
   display: grid;
   place-items: center;

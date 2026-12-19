@@ -32,6 +32,7 @@ import {
   buildMessages,
   detectSensitiveInfo,
   getOfflineReply,
+  isCloudTtsConfigured,
   requestLlmReply,
   synthesizeSpeech,
   transcribeAudio,
@@ -45,7 +46,7 @@ interface ChatMessageUI {
   content: string;
   time: string;
   action?: TeacherAction;
-  source?: 'offline' | 'llm' | 'safety';
+  source?: 'offline' | 'llm' | 'safety' | 'greeting';
   notice?: string;
 }
 
@@ -114,7 +115,7 @@ function makeGreeting(name: string): ChatMessageUI {
     role: 'assistant',
     content: `嗨，${name}！我是星星老师。今天想聊点什么？是坐姿、手指分工，还是怎样打得更快更准呢？点一下话筒说给我听，或者直接打字也可以。`,
     time: timeLabel(),
-    source: 'offline',
+    source: 'greeting',
   };
 }
 
@@ -197,6 +198,7 @@ export function TeacherPage() {
   progressRef.current = progress;
 
   const llmConfigured = Boolean(progress.settings.llm.apiKey.trim());
+  const cloudTtsConfigured = isCloudTtsConfigured(progress.settings.llm);
   const llmModel = progress.settings.llm.model.trim() || '未设置模型';
 
   useEffect(() => {
@@ -509,8 +511,11 @@ export function TeacherPage() {
 
   const speakReply = (text: string, allowAutoListen: boolean) => {
     if (!speakRepliesRef.current) return;
+    stopTeacherSpeech();
+    if (mountedRef.current) setNotice('');
     speechTokenRef.current += 1;
     const token = speechTokenRef.current;
+    const settings = settingsRef.current;
 
     const finishSpeech = () => {
       if (!mountedRef.current || speechTokenRef.current !== token) return;
@@ -529,10 +534,17 @@ export function TeacherPage() {
       }
     };
 
-    if (ttsSupported) {
+    const speakWithBrowser = (fallbackReason?: string) => {
+      if (!ttsSupported) {
+        if (mountedRef.current) {
+          setSpeaking(false);
+          setNotice(fallbackReason ?? '当前浏览器不支持自动朗读；接入支持语音合成的大模型后，可以开启云端朗读。');
+        }
+        return false;
+      }
       setSpeaking(true);
       const started = speakText(text, {
-        rate: settingsRef.current.voiceRate,
+        rate: settings.voiceRate,
         onStart: () => {
           if (mountedRef.current && speechTokenRef.current === token) setSpeaking(true);
         },
@@ -545,14 +557,15 @@ export function TeacherPage() {
         },
       });
       if (!started && mountedRef.current) setSpeaking(false);
-      return;
-    }
+      if (started && fallbackReason && mountedRef.current) setNotice(fallbackReason);
+      return started;
+    };
 
-    if (settingsRef.current.llm.apiKey.trim()) {
+    if (isCloudTtsConfigured(settings.llm)) {
       setSpeaking(true);
       const controller = new AbortController();
       speechAbortRef.current = controller;
-      synthesizeSpeech(settingsRef.current.llm, text, controller.signal)
+      synthesizeSpeech(settings.llm, text, controller.signal)
         .then((blob) => {
           if (!mountedRef.current || speechTokenRef.current !== token) return;
           if (speechAbortRef.current === controller) speechAbortRef.current = null;
@@ -567,40 +580,49 @@ export function TeacherPage() {
               cloudAudioUrlRef.current = null;
             }
           };
+          let cloudPlaybackFailed = false;
+          const fallbackFromCloud = (fallbackReason: string) => {
+            if (cloudPlaybackFailed) return;
+            cloudPlaybackFailed = true;
+            cleanUp();
+            if (!mountedRef.current || speechTokenRef.current !== token) return;
+            if (!speakWithBrowser(fallbackReason)) {
+              setNotice('云端语音合成暂时无法播放，可以先阅读老师的文字回复。');
+            }
+          };
           audio.onended = () => {
             cleanUp();
             finishSpeech();
           };
           audio.onerror = () => {
-            cleanUp();
-            if (!mountedRef.current || speechTokenRef.current !== token) return;
-            setSpeaking(false);
-            setNotice('云端语音合成暂时无法播放，可以先阅读老师的文字回复。');
+            fallbackFromCloud('云端语音播放失败，已改用浏览器朗读。');
           };
           void audio.play().catch(() => {
-            cleanUp();
-            if (!mountedRef.current || speechTokenRef.current !== token) return;
-            setSpeaking(false);
-            setNotice('浏览器没有允许自动播放语音，可以点消息下方的朗读按钮再试一次。');
+            fallbackFromCloud(
+              '浏览器没有允许自动播放云端语音，已改用浏览器朗读；也可以点消息下方的朗读按钮再试一次。',
+            );
           });
         })
         .catch((error) => {
           if (speechAbortRef.current === controller) speechAbortRef.current = null;
           if (!mountedRef.current || speechTokenRef.current !== token) return;
           if (error instanceof DOMException && error.name === 'AbortError') return;
-          setSpeaking(false);
-          setNotice(
-            error instanceof Error
-              ? `云端朗读暂时不可用（${error.message}），可以先阅读文字回复。`
-              : '云端朗读暂时不可用，可以先阅读文字回复。',
-          );
+          const reason = error instanceof Error ? error.message : '';
+          const fallbackReason = reason
+            ? `云端朗读暂时不可用（${reason}），已改用浏览器朗读。`
+            : '云端朗读暂时不可用，已改用浏览器朗读。';
+          if (!speakWithBrowser(fallbackReason)) {
+            setNotice(
+              reason
+                ? `云端朗读暂时不可用（${reason}），可以先阅读文字回复。`
+                : '云端朗读暂时不可用，可以先阅读文字回复。',
+            );
+          }
         });
       return;
     }
 
-    if (mountedRef.current) {
-      setNotice('当前浏览器不支持自动朗读；接入支持语音合成的大模型后，可以开启云端朗读。');
-    }
+    speakWithBrowser();
   };
 
   const sendMessage = async (rawText: string, source: 'voice' | 'text') => {
@@ -945,6 +967,7 @@ export function TeacherPage() {
                 <span>
                   <i className={llmConfigured ? 'dot-purple' : 'dot-green'} />
                   {llmConfigured ? `大模型模式 · ${llmModel}` : '离线启发式老师 · 即开即用'}
+                  {cloudTtsConfigured ? ' · 云端朗读' : ''}
                 </span>
               </div>
             </div>
@@ -957,7 +980,7 @@ export function TeacherPage() {
                   setSpeakReplies(next);
                   if (!next) stopTeacherSpeech();
                 }}
-                title="自动朗读老师的回复"
+                title={cloudTtsConfigured ? '自动朗读老师的回复（优先云端语音）' : '自动朗读老师的回复'}
               >
                 {speakReplies ? <Volume2 size={15} /> : <VolumeX size={15} />}
                 朗读回复
@@ -983,6 +1006,7 @@ export function TeacherPage() {
           >
             {messages.map((message, index) => {
               const isAssistant = message.role === 'assistant';
+              const messageSource = message.id === 'greeting' ? 'greeting' : (message.source ?? 'offline');
               return (
                 <div key={message.id} className={`chat-row chat-row-${message.role}`}>
                   {isAssistant && (
@@ -1006,8 +1030,14 @@ export function TeacherPage() {
                     <div className="chat-message-meta">
                       <span>{message.time}</span>
                       {isAssistant && (
-                        <span className={`chat-source chat-source-${message.source ?? 'offline'}`}>
-                          {message.source === 'llm' ? '大模型老师' : message.source === 'safety' ? '安全守护' : '离线老师'}
+                        <span className={`chat-source chat-source-${messageSource}`}>
+                          {messageSource === 'llm'
+                            ? '大模型老师'
+                            : messageSource === 'safety'
+                              ? '安全守护'
+                              : messageSource === 'greeting'
+                                ? '星星老师'
+                                : '离线老师'}
                         </span>
                       )}
                       {isAssistant && (ttsSupported || llmConfigured) && (
@@ -1176,7 +1206,7 @@ export function TeacherPage() {
           <div>
             <strong>语音怎么说？</strong>
             <p>
-              点击话筒说话：浏览器支持时直接识别，否则接入大模型后自动使用云端听写。老师的回复优先用浏览器朗读，不支持时使用大模型语音合成。
+              点击话筒说话：浏览器支持时直接识别，否则接入大模型后自动使用云端听写。配置云端语音合成后，老师的回复优先使用云端自然语音；云端不可用时自动回退到浏览器朗读。
             </p>
           </div>
         </div>

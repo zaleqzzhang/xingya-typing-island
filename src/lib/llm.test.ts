@@ -4,6 +4,7 @@ import {
   buildLlmEndpoint,
   detectSensitiveInfo,
   getOfflineReply,
+  isCloudTtsConfigured,
   redactPersonalInfo,
   requestLlmReply,
   sanitizeTeacherReply,
@@ -107,6 +108,13 @@ describe('LLM settings validation', () => {
 });
 
 describe('LLM connection compatibility', () => {
+  it('uses cloud TTS only when key, model and voice are all configured', () => {
+    expect(isCloudTtsConfigured(LLM_SETTINGS)).toBe(true);
+    expect(isCloudTtsConfigured({ ...LLM_SETTINGS, apiKey: '   ' })).toBe(false);
+    expect(isCloudTtsConfigured({ ...LLM_SETTINGS, ttsModel: '' })).toBe(false);
+    expect(isCloudTtsConfigured({ ...LLM_SETTINGS, ttsVoice: '' })).toBe(false);
+  });
+
   it('normalizes base URLs and already-complete endpoint paths', () => {
     expect(buildLlmEndpoint('https://api.openai.com/v1/', '/chat/completions')).toBe(
       'https://api.openai.com/v1/chat/completions',
