@@ -17,6 +17,7 @@ import {
   Sparkles,
   Star,
   Target,
+  TriangleAlert,
   Trophy,
   Volume2,
   X,
@@ -141,6 +142,10 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
   }
 
   const currentSlide = lesson.slides[slideIndex];
+  const foundPitfallIndex = lesson.slides.findIndex((slide) => slide.kicker === '易错提醒');
+  const pitfallIndex = foundPitfallIndex >= 0 ? foundPitfallIndex : lesson.slides.length - 1;
+  const pitfallSlide = lesson.slides[pitfallIndex];
+  const isOnPitfallSlide = slideIndex === pitfallIndex;
   const currentQuestion = lesson.quiz[questionIndex];
   const isLastSlide = slideIndex === lesson.slides.length - 1;
   const isLastQuestion = questionIndex === lesson.quiz.length - 1;
@@ -447,9 +452,9 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
       </section>
 
       {stage === 'slides' && (
-        <div className="lesson-layout">
-          <section className="lesson-stage-card">
-            <div className="lesson-step-tabs" aria-label="课程环节">
+        <>
+          <section className="lesson-flow-bar" aria-label="课程环节">
+            <div className="lesson-step-tabs">
               {lesson.slides.map((slide, index) => (
                 <button
                   key={slide.kicker}
@@ -470,153 +475,223 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
             <div className="lesson-progress-line">
               <span style={{ width: `${((slideIndex + 1) / (lesson.slides.length + 1)) * 100}%` }} />
             </div>
-
-            <div className="lesson-slide">
-              <span className="slide-kicker">
-                <Sparkles size={15} /> {currentSlide.kicker}
-              </span>
-              <h2>{currentSlide.title}</h2>
-              <p className="slide-body">{currentSlide.body}</p>
-
-              {currentSlide.bullets && (
-                <ul className="slide-bullets">
-                  {currentSlide.bullets.map((bullet, index) => (
-                    <li key={bullet}>
-                      <span className="bullet-number">{String(index + 1).padStart(2, '0')}</span>
-                      <span>{bullet}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              {currentSlide.tip && (
-                <div className="slide-tip">
-                  <span className="slide-tip-icon">
-                    <Lightbulb size={19} />
-                  </span>
-                  <div>
-                    <strong>星星老师的小提醒</strong>
-                    <p>{currentSlide.tip}</p>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="lesson-stage-footer">
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => goToSlide(slideIndex - 1)}
-                disabled={slideIndex === 0}
-              >
-                <ArrowLeft size={17} /> 上一页
-              </button>
-              <span className="slide-counter">
-                {slideIndex + 1} / {lesson.slides.length}
-              </span>
-              {isLastSlide ? (
-                <button type="button" className="btn btn-primary btn-lg" onClick={startQuiz}>
-                  去做小问答
-                  <ArrowRight size={18} />
-                </button>
-              ) : (
-                <button type="button" className="btn btn-primary" onClick={() => goToSlide(slideIndex + 1)}>
-                  下一页
-                  <ArrowRight size={17} />
-                </button>
-              )}
-            </div>
           </section>
 
-          <aside className="lesson-keyboard-panel">
-            <div className="panel-head">
-              <div>
-                <span className="section-kicker">MAGIC FINGER GUIDE</span>
-                <h2>
-                  <Sparkles size={18} /> 魔法小助手
-                </h2>
-                <p className="panel-subtitle">指法提示 · 重点按键 · 边听边学</p>
+          <div className="lesson-layout lesson-layout-assistant">
+            <section className="magic-main-screen" aria-label="魔法小助手主屏">
+              <header className="magic-main-head">
+                <div className="magic-main-title">
+                  <span className="section-kicker">MAGIC ASSISTANT · 主屏</span>
+                  <h2>
+                    <Sparkles size={20} /> 魔法小助手
+                  </h2>
+                  <p className="panel-subtitle">跟着动画听讲解 · 看手指 · 点键盘，边听边学</p>
+                </div>
+                <div className="panel-head-actions">
+                  <span className="live-pill">
+                    <i /> 实时提示
+                  </span>
+                  <button
+                    type="button"
+                    className="assistant-expand-btn"
+                    onClick={() => setAssistantExpanded(true)}
+                    aria-label="展开魔法小助手"
+                    title="放大魔法小助手"
+                  >
+                    <Maximize2 size={15} /> 放大
+                  </button>
+                </div>
+              </header>
+
+              <div className="magic-main-slide">
+                <div className="magic-main-slide-top">
+                  <span className="slide-kicker">
+                    <Sparkles size={15} /> {currentSlide.kicker}
+                  </span>
+                  <span className="magic-main-step-pill">
+                    知识卡 {slideIndex + 1} / {lesson.slides.length}
+                  </span>
+                </div>
+                <h3>{currentSlide.title}</h3>
+                <p className="slide-body">{currentSlide.body}</p>
+
+                {currentSlide.bullets && (
+                  <ul className="slide-bullets magic-main-bullets">
+                    {currentSlide.bullets.map((bullet, index) => (
+                      <li key={bullet}>
+                        <span className="bullet-number">{String(index + 1).padStart(2, '0')}</span>
+                        <span>{bullet}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {currentSlide.tip && (
+                  <div className="slide-tip">
+                    <span className="slide-tip-icon">
+                      <Lightbulb size={19} />
+                    </span>
+                    <div>
+                      <strong>星星老师的小提醒</strong>
+                      <p>{currentSlide.tip}</p>
+                    </div>
+                  </div>
+                )}
               </div>
-              <div className="panel-head-actions">
-                <span className="live-pill">
-                  <i /> 实时提示
-                </span>
+
+              <div className="magic-main-studio">
+                <div className="magic-main-col magic-main-anim">
+                  <MagicAnimation
+                    lessonId={lesson.id}
+                    slideIndex={slideIndex}
+                    demoKey={demoKey}
+                    onSelectKey={setDemoKey}
+                    size="panel"
+                    narrationPlaying={slideNarrationPlaying}
+                    narrationProgress={slideNarrationProgress}
+                    onToggleNarration={toggleSlideNarration}
+                    onReplay={replaySlide}
+                    replayToken={replayToken}
+                  />
+
+                  <FingerBadge char={demoChar} size="large" />
+
+                  <div className="demo-key-picker">
+                    <span>点一点，看看谁来敲：</span>
+                    <div>
+                      {(currentSlide.focusKeys ?? lesson.focusKeys).map((key) => {
+                        const normalized = key === 'space' ? ' ' : key;
+                        const finger = fingerOfBaseKey(normalized);
+                        const active = demoKey === key;
+                        return (
+                          <button
+                            type="button"
+                            key={key}
+                            className={`demo-key-btn ${active ? 'is-active' : ''}`}
+                            style={{ '--chip-color': finger.color, '--chip-soft': finger.soft } as CSSProperties}
+                            onClick={() => setDemoKey(key)}
+                          >
+                            {key === 'space' ? '空格' : key.toUpperCase()}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="magic-main-col magic-main-keys">
+                  <Keyboard highlightKey={demoChar} showLegend compact />
+
+                  <div className="lesson-mascot-tip">
+                    <img src={assetUrl('media/hero-mascot.webp')} alt="" />
+                    <div>
+                      <strong>星芽说</strong>
+                      <p>{lesson.mascotLine}</p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="assistant-expand-cta"
+                    onClick={() => setAssistantExpanded(true)}
+                  >
+                    <span className="assistant-expand-cta-icon">
+                      <Maximize2 size={17} />
+                    </span>
+                    <span>
+                      <strong>展开大屏，边听边学</strong>
+                      <small>放大指法键盘，同时查看知识卡与老师原声</small>
+                    </span>
+                    <ArrowRight size={17} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="lesson-stage-footer magic-main-footer">
                 <button
                   type="button"
-                  className="assistant-expand-btn"
-                  onClick={() => setAssistantExpanded(true)}
-                  aria-label="展开魔法小助手"
-                  title="放大魔法小助手"
+                  className="btn btn-ghost"
+                  onClick={() => goToSlide(slideIndex - 1)}
+                  disabled={slideIndex === 0}
                 >
-                  <Maximize2 size={15} />
-                  放大
+                  <ArrowLeft size={17} /> 上一页
+                </button>
+                <span className="slide-counter">
+                  {slideIndex + 1} / {lesson.slides.length}
+                </span>
+                {isLastSlide ? (
+                  <button type="button" className="btn btn-primary btn-lg" onClick={startQuiz}>
+                    去做小问答
+                    <ArrowRight size={18} />
+                  </button>
+                ) : (
+                  <button type="button" className="btn btn-primary" onClick={() => goToSlide(slideIndex + 1)}>
+                    下一页
+                    <ArrowRight size={17} />
+                  </button>
+                )}
+              </div>
+            </section>
+
+            <aside className="lesson-pitfall-panel" aria-label="易错提醒">
+              <header className="pitfall-head">
+                <span className="section-kicker">COMMON PITFALLS · 避坑指南</span>
+                <h3>
+                  <TriangleAlert size={19} /> 易错提醒
+                </h3>
+                <p>本课最容易踩的小陷阱，练之前先看一眼</p>
+              </header>
+
+              <div className={`pitfall-card ${isOnPitfallSlide ? 'is-current' : ''}`}>
+                <span className="pitfall-slide-kicker">
+                  {pitfallSlide.kicker} · {pitfallSlide.title}
+                </span>
+                <p className="pitfall-body">{pitfallSlide.body}</p>
+                {pitfallSlide.bullets && (
+                  <ul className="pitfall-list">
+                    {pitfallSlide.bullets.map((bullet, index) => (
+                      <li key={bullet}>
+                        <span className="pitfall-num">{String(index + 1).padStart(2, '0')}</span>
+                        <span>{bullet}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {pitfallSlide.tip && (
+                  <div className="pitfall-tip">
+                    <Lightbulb size={16} />
+                    <div>
+                      <strong>星星老师的小提醒</strong>
+                      <p>{pitfallSlide.tip}</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                className={`pitfall-jump-btn ${isOnPitfallSlide ? 'is-current' : ''}`}
+                onClick={() => goToSlide(pitfallIndex)}
+              >
+                {isOnPitfallSlide ? '正在学习本页' : '去学习易错提醒'}
+                <ArrowRight size={16} />
+              </button>
+
+              <div className="pitfall-quiz-cta">
+                <span className="pitfall-quiz-icon">
+                  <Target size={17} />
+                </span>
+                <div>
+                  <strong>学完了？去小问答试试</strong>
+                  <small>3 道题，看看你记住了多少</small>
+                </div>
+                <button type="button" className="btn btn-white" onClick={startQuiz}>
+                  去小问答
                 </button>
               </div>
-            </div>
-
-            <MagicAnimation
-              lessonId={lesson.id}
-              slideIndex={slideIndex}
-              demoKey={demoKey}
-              onSelectKey={setDemoKey}
-              size="panel"
-              narrationPlaying={slideNarrationPlaying}
-              narrationProgress={slideNarrationProgress}
-              onToggleNarration={toggleSlideNarration}
-              onReplay={replaySlide}
-              replayToken={replayToken}
-            />
-
-            <FingerBadge char={demoChar} size="large" />
-
-            <div className="demo-key-picker">
-              <span>点一点，看看谁来敲：</span>
-              <div>
-                {(currentSlide.focusKeys ?? lesson.focusKeys).map((key) => {
-                  const normalized = key === 'space' ? ' ' : key;
-                  const finger = fingerOfBaseKey(normalized);
-                  const active = demoKey === key;
-                  return (
-                    <button
-                      type="button"
-                      key={key}
-                      className={`demo-key-btn ${active ? 'is-active' : ''}`}
-                      style={{ '--chip-color': finger.color, '--chip-soft': finger.soft } as CSSProperties}
-                      onClick={() => setDemoKey(key)}
-                    >
-                      {key === 'space' ? '空格' : key.toUpperCase()}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <Keyboard highlightKey={demoChar} showLegend compact />
-
-            <div className="lesson-mascot-tip">
-              <img src={assetUrl('media/hero-mascot.webp')} alt="" />
-              <div>
-                <strong>星芽说</strong>
-                <p>{lesson.mascotLine}</p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className="assistant-expand-cta"
-              onClick={() => setAssistantExpanded(true)}
-            >
-              <span className="assistant-expand-cta-icon">
-                <Maximize2 size={17} />
-              </span>
-              <span>
-                <strong>展开大屏，边听边学</strong>
-                <small>放大指法键盘，同时查看知识卡与老师原声</small>
-              </span>
-              <ArrowRight size={17} />
-            </button>
-          </aside>
-        </div>
+            </aside>
+          </div>
+        </>
       )}
 
       {stage === 'quiz' && currentQuestion && (

@@ -10328,3 +10328,446 @@ button.key:hover {
     display: none;
   }
 }
+
+/* ---------- Lesson main screen: Magic Assistant primary + pitfalls secondary ---------- */
+
+.lesson-flow-bar {
+  margin-bottom: 18px;
+  padding: 16px 22px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.lesson-flow-bar .lesson-progress-line {
+  margin: 13px 0 0;
+}
+
+.lesson-layout-assistant {
+  grid-template-columns: minmax(0, 1.62fr) minmax(300px, 0.68fr);
+  align-items: start;
+}
+
+.magic-main-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  min-width: 0;
+  padding: 22px 24px 20px;
+  background:
+    radial-gradient(circle at 100% 0, rgba(255, 205, 120, 0.2), transparent 26rem),
+    radial-gradient(circle at 0 100%, rgba(47, 185, 149, 0.1), transparent 24rem),
+    var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  box-shadow: var(--shadow-sm);
+}
+
+.magic-main-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.magic-main-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.magic-main-title h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  font-family: var(--font-round);
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.magic-main-title h2 svg {
+  color: var(--coral-deep);
+}
+
+.magic-main-title .panel-subtitle {
+  font-size: 11px;
+}
+
+.magic-main-slide {
+  padding: 15px 17px 16px;
+  background: linear-gradient(160deg, #fffdf8, #fff6ea);
+  border: 1px solid #f1e2d1;
+  border-radius: 20px;
+}
+
+.magic-main-slide-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.magic-main-step-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  color: #b55543;
+  background: #fff1ea;
+  border: 1px solid #f5d9cd;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.magic-main-slide h3 {
+  margin-top: 6px;
+  font-family: var(--font-round);
+  font-size: clamp(22px, 2vw, 28px);
+  font-weight: 900;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.magic-main-slide .slide-body {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.magic-main-bullets {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 13px;
+}
+
+.magic-main-bullets li {
+  padding: 8px 11px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.magic-main-slide .slide-tip {
+  margin-top: 12px;
+  padding: 10px 12px;
+}
+
+.magic-main-studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.magic-main-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.magic-main-anim .magic-anim {
+  margin-bottom: 0;
+}
+
+.magic-main-anim .demo-key-picker {
+  margin: 0;
+}
+
+.magic-main-keys .keyboard-wrap {
+  width: 100%;
+}
+
+.magic-main-keys .lesson-mascot-tip {
+  margin-top: 0;
+}
+
+.magic-main-keys .assistant-expand-cta {
+  margin-top: 0;
+}
+
+.magic-main-footer {
+  margin-top: 2px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line-2);
+}
+
+.lesson-pitfall-panel {
+  position: sticky;
+  top: 92px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 20px;
+  background:
+    radial-gradient(circle at 100% 0, rgba(255, 179, 35, 0.16), transparent 14rem),
+    linear-gradient(170deg, #fffdf8, #fff6ec 62%, #fff2e4);
+  border: 1px solid #f1e0cb;
+  border-radius: 26px;
+  box-shadow: var(--shadow-sm);
+}
+
+.pitfall-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 2px;
+  font-family: var(--font-round);
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.pitfall-head h3 svg {
+  color: #e07a2f;
+}
+
+.pitfall-head p {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.pitfall-card {
+  padding: 14px 14px 13px;
+  background: #fff;
+  border: 1.5px solid #f4e2cc;
+  border-radius: 18px;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.pitfall-card.is-current {
+  border-color: #ffb9a0;
+  box-shadow: 0 0 0 3px rgba(255, 122, 102, 0.12);
+}
+
+.pitfall-slide-kicker {
+  display: inline-block;
+  color: #b56a1f;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.pitfall-body {
+  margin-top: 6px;
+  color: #5b5147;
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+
+.pitfall-list {
+  display: grid;
+  gap: 7px;
+  padding: 0;
+  margin: 10px 0 0;
+  list-style: none;
+}
+
+.pitfall-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 9px;
+  color: #4a4038;
+  background: #fff7ee;
+  border: 1px solid #f6e7d3;
+  border-radius: 12px;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.pitfall-num {
+  display: grid;
+  place-items: center;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  color: #c56a24;
+  background: #ffe8cf;
+  border-radius: 7px;
+  font-family: var(--font-round);
+  font-size: 9px;
+  font-weight: 900;
+}
+
+.pitfall-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 9px 10px;
+  color: #7a5a12;
+  background: #fff6dc;
+  border: 1px solid #f5dfa4;
+  border-radius: 12px;
+}
+
+.pitfall-tip svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #b87300;
+}
+
+.pitfall-tip strong {
+  display: block;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.pitfall-tip p {
+  margin-top: 2px;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.pitfall-jump-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 40px;
+  color: #fff;
+  background: linear-gradient(135deg, #ff8b73, #ff6a57);
+  border: 0;
+  border-radius: 13px;
+  box-shadow: 0 6px 14px rgba(255, 106, 87, 0.24);
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    background 0.18s ease,
+    color 0.18s ease;
+}
+
+.pitfall-jump-btn:hover {
+  box-shadow: 0 9px 18px rgba(255, 106, 87, 0.3);
+  transform: translateY(-2px);
+}
+
+.pitfall-jump-btn.is-current {
+  color: #b55543;
+  background: #fff1ea;
+  border: 1.5px solid #f5c8bb;
+  box-shadow: none;
+}
+
+.pitfall-jump-btn.is-current:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.pitfall-quiz-cta {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid #f0e2d2;
+  border-radius: 15px;
+}
+
+.pitfall-quiz-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  color: #fff;
+  background: linear-gradient(135deg, #7b6cf6, #a763e8);
+  border-radius: 11px;
+  box-shadow: 0 5px 11px rgba(123, 108, 246, 0.24);
+}
+
+.pitfall-quiz-cta > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.pitfall-quiz-cta strong {
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.pitfall-quiz-cta small {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.pitfall-quiz-cta .btn {
+  flex: 0 0 auto;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 10px;
+}
+
+@media (max-width: 1260px) {
+  .lesson-layout-assistant {
+    grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.7fr);
+  }
+
+  .magic-main-studio {
+    grid-template-columns: 1fr;
+  }
+
+  .magic-main-bullets {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 980px) {
+  .lesson-layout-assistant {
+    grid-template-columns: 1fr;
+  }
+
+  .lesson-pitfall-panel {
+    position: static;
+  }
+}
+
+@media (max-width: 640px) {
+  .lesson-flow-bar {
+    padding: 14px 14px 12px;
+    border-radius: 20px;
+  }
+
+  .magic-main-screen {
+    padding: 18px 16px 16px;
+    border-radius: 24px;
+  }
+
+  .magic-main-head {
+    flex-wrap: wrap;
+  }
+
+  .magic-main-title h2 {
+    font-size: 22px;
+  }
+
+  .magic-main-slide {
+    padding: 13px 13px 14px;
+  }
+
+  .magic-main-footer {
+    flex-wrap: wrap;
+  }
+
+  .lesson-pitfall-panel {
+    padding: 16px;
+    border-radius: 22px;
+  }
+}

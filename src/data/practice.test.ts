@@ -74,6 +74,15 @@ describe('curriculum integrity', () => {
     expect(PRACTICE_MODES.every((mode) => /\.webp$/.test(mode.cover ?? ''))).toBe(true);
   });
 
+  it('gives every lesson a 易错提醒 slide for the secondary pitfalls panel', () => {
+    for (const lesson of LESSONS) {
+      const pitfalls = lesson.slides.filter((slide) => slide.kicker === '易错提醒');
+      expect(pitfalls, lesson.id).toHaveLength(1);
+      expect(pitfalls[0].bullets?.length ?? 0, lesson.id).toBeGreaterThan(0);
+      expect(pitfalls[0].tip?.length ?? 0, lesson.id).toBeGreaterThan(5);
+    }
+  });
+
   it('covers the essential finger assignments accurately', () => {
     const home = LESSONS.find((lesson) => lesson.id === 'home-base')!;
     const homeText = JSON.stringify(home);
