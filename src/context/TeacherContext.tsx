@@ -206,6 +206,8 @@ interface TeacherContextValue {
   notice: string;
   interim: string;
   panelOpen: boolean;
+  quickActive: boolean;
+  teacherEngaged: boolean;
   unread: boolean;
   voiceSupported: boolean;
   ttsSupported: boolean;
@@ -222,6 +224,7 @@ interface TeacherContextValue {
   speakReply: (text: string, allowAutoListen: boolean) => void;
   clearChat: () => void;
   setSpeakReplies: (value: boolean) => void;
+  setQuickActive: (value: boolean) => void;
   openPanel: () => void;
   closePanel: () => void;
   expandToFullPage: () => void;
@@ -245,6 +248,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState('');
   const [interim, setInterim] = useState('');
   const [panelOpen, setPanelOpen] = useState(false);
+  const [quickActive, setQuickActiveState] = useState(false);
   const [unread, setUnread] = useState(false);
   const [pageDetail, setPageDetail] = useState<string | null>(null);
 
@@ -280,6 +284,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
   const settingsRef = useRef(progress.settings);
   const progressRef = useRef(progress);
   const panelOpenRef = useRef(panelOpen);
+  const quickActiveRef = useRef(quickActive);
   const pathRef = useRef(path);
   const pageContextRef = useRef(pageContext);
   sendingRef.current = sending;
@@ -289,6 +294,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
   settingsRef.current = progress.settings;
   progressRef.current = progress;
   panelOpenRef.current = panelOpen;
+  quickActiveRef.current = quickActive;
   pathRef.current = path;
   pageContextRef.current = pageContext;
 
@@ -554,7 +560,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
 
   const speakReply = (text: string, allowAutoListen: boolean) => {
     if (!speakRepliesRef.current) return;
-    if (!panelOpenRef.current && pathRef.current !== '/teacher') return;
+    if (!panelOpenRef.current && !quickActiveRef.current && pathRef.current !== '/teacher') return;
     stopTeacherSpeech();
     if (mountedRef.current) setNotice('');
     speechTokenRef.current += 1;
@@ -702,7 +708,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     setMessages((current) => [...current, userMessage]);
 
     const markUnread = () => {
-      if (!panelOpenRef.current && pathRef.current !== '/teacher') setUnread(true);
+      if (!panelOpenRef.current && !quickActiveRef.current && pathRef.current !== '/teacher') setUnread(true);
     };
 
     if (detectSensitiveInfo(text)) {
@@ -839,12 +845,26 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     if (!value) stopTeacherSpeech();
   };
 
+  const setQuickActive = (value: boolean) => {
+    quickActiveRef.current = value;
+    setQuickActiveState(value);
+    if (!value) {
+      stopListening();
+      cancelCloudRecording();
+      stopTeacherSpeech();
+    }
+  };
+
   const openPanel = () => {
+    quickActiveRef.current = false;
+    setQuickActiveState(false);
     setPanelOpen(true);
     setUnread(false);
   };
 
   const closePanel = () => {
+    quickActiveRef.current = false;
+    setQuickActiveState(false);
     setPanelOpen(false);
     setUnread(false);
     stopListening();
@@ -853,6 +873,8 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
   };
 
   const expandToFullPage = () => {
+    quickActiveRef.current = false;
+    setQuickActiveState(false);
     setPanelOpen(false);
     setUnread(false);
     navigate('/teacher');
@@ -924,6 +946,8 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     const root = segments[0] ?? 'home';
     const focusRoute = (root === 'academy' && segments.length > 1) || (root === 'practice' && segments.length > 1);
     if (path === '/teacher') {
+      quickActiveRef.current = false;
+      setQuickActiveState(false);
       setPanelOpen(false);
       setUnread(false);
     } else if (focusRoute) {
@@ -968,6 +992,8 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     (latest, message, index) => (message.role === 'assistant' ? index : latest),
     -1,
   );
+  const teacherEngaged =
+    panelOpen || quickActive || listening || recording || sending || transcribing || speaking;
 
   const value: TeacherContextValue = {
     messages,
@@ -981,6 +1007,8 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     notice,
     interim,
     panelOpen,
+    quickActive,
+    teacherEngaged,
     unread,
     voiceSupported,
     ttsSupported,
@@ -999,6 +1027,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     speakReply,
     clearChat,
     setSpeakReplies,
+    setQuickActive,
     openPanel,
     closePanel,
     expandToFullPage,

@@ -55,7 +55,7 @@ type Feedback = 'idle' | 'correct' | 'wrong' | 'complete';
 
 export function PracticeSessionPage({ modeId }: { modeId: string }) {
   const { progress, recordPractice } = useApp();
-  const { panelOpen, reportPageContext } = useTeacher();
+  const { teacherEngaged, reportPageContext } = useTeacher();
   const mode = PRACTICE_MODE_MAP[modeId as keyof typeof PRACTICE_MODE_MAP];
 
   const [phase, setPhase] = useState<Phase>('ready');
@@ -370,7 +370,7 @@ export function PracticeSessionPage({ modeId }: { modeId: string }) {
 
   useEffect(() => {
     if (phase !== 'playing') return;
-    if (panelOpen) {
+    if (teacherEngaged) {
       if (!pausedRef.current) {
         pausedRef.current = true;
         pauseStartedRef.current = performance.now();
@@ -387,7 +387,7 @@ export function PracticeSessionPage({ modeId }: { modeId: string }) {
       pauseStartedRef.current = 0;
       setPausedByTeacher(false);
     }
-  }, [panelOpen, phase]);
+  }, [teacherEngaged, phase]);
 
   useEffect(() => {
     if (!mode) return;

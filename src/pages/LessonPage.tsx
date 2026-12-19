@@ -41,7 +41,7 @@ type Stage = 'slides' | 'quiz' | 'complete';
 
 export function LessonPage({ lessonId }: { lessonId: string }) {
   const { progress, completeLesson } = useApp();
-  const { panelOpen, reportPageContext } = useTeacher();
+  const { teacherEngaged, reportPageContext } = useTeacher();
   const lesson = LESSON_MAP[lessonId];
   const [stage, setStage] = useState<Stage>('slides');
   const [slideIndex, setSlideIndex] = useState(0);
@@ -60,8 +60,8 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
   const slideIndexRef = useRef(0);
   const fullNarrationRef = useRef(false);
   const stageRef = useRef<Stage>('slides');
-  const panelOpenRef = useRef(panelOpen);
-  panelOpenRef.current = panelOpen;
+  const teacherEngagedRef = useRef(teacherEngaged);
+  teacherEngagedRef.current = teacherEngaged;
 
   useEffect(() => {
     setStage('slides');
@@ -85,7 +85,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
     if (progress.settings.narration) {
       const firstNarration = getSlideNarration(lesson.id, 0);
       timer = window.setTimeout(() => {
-        if (slideIndexRef.current !== 0 || fullNarrationRef.current || panelOpenRef.current) return;
+        if (slideIndexRef.current !== 0 || fullNarrationRef.current || teacherEngagedRef.current) return;
         setSlideNarrationPlaying(true);
         setSlideNarrationProgress(0);
         playNarration(firstNarration.file, {
@@ -115,7 +115,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
   }, [lessonId]);
 
   useEffect(() => {
-    if (!panelOpen) return;
+    if (!teacherEngaged) return;
     setAssistantExpanded(false);
     stopNarration();
     stopSpeaking();
@@ -123,7 +123,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
     setSlideNarrationProgress(0);
     setFullNarrationPlaying(false);
     fullNarrationRef.current = false;
-  }, [panelOpen]);
+  }, [teacherEngaged]);
 
   useEffect(() => {
     if (!lesson) return;
@@ -155,7 +155,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
   }, [assistantExpanded]);
 
   useEffect(() => {
-    if (!lesson || stage !== 'slides' || panelOpen) {
+    if (!lesson || stage !== 'slides' || teacherEngaged) {
       setPressedKey(null);
       return;
     }
@@ -192,7 +192,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [lesson, stage, progress.settings.sound, panelOpen]);
+  }, [lesson, stage, progress.settings.sound, teacherEngaged]);
 
   const nextLesson = useMemo(() => {
     if (!lesson) return undefined;
