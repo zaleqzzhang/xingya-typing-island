@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   Maximize2,
   Mic,
@@ -21,6 +21,7 @@ export function TeacherMiniDock() {
     speaking,
     quickActive,
     interim,
+    quickPrompts,
     teacherStatus,
     sendMessage,
     toggleListening,
@@ -31,6 +32,15 @@ export function TeacherMiniDock() {
   } = useTeacher();
   const [input, setInput] = useState('');
   const latestAssistant = [...messages].reverse().find((message) => message.role === 'assistant');
+
+  useEffect(() => {
+    if (!quickActive) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setQuickActive(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [quickActive, setQuickActive]);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -87,6 +97,22 @@ export function TeacherMiniDock() {
               <Maximize2 size={13} /> 展开对话
             </button>
           </div>
+          {!listening && !recording && !transcribing && !sending && !speaking && (
+            <div className="teacher-mini-prompts">
+              {quickPrompts.slice(0, 3).map((prompt) => (
+                <button
+                  type="button"
+                  key={prompt}
+                  onClick={() => {
+                    setQuickActive(true);
+                    sendMessage(prompt, 'text');
+                  }}
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -122,9 +148,25 @@ export function TeacherMiniDock() {
             toggleListening();
           }}
           disabled={sending || transcribing}
-          aria-label={recording ? '结束录音并发送' : listening ? '结束说话' : '快捷语音提问'}
+          aria-label={
+            recording
+              ? '结束录音并发送'
+              : listening
+                ? '结束说话'
+                : speaking
+                  ? '打断老师并说话'
+                  : '快捷语音提问'
+          }
           aria-pressed={listening || recording}
-          title={recording ? '结束录音并发送' : listening ? '结束说话' : '快捷语音提问'}
+          title={
+            recording
+              ? '结束录音并发送'
+              : listening
+                ? '结束说话'
+                : speaking
+                  ? '打断老师并说话'
+                  : '快捷语音提问'
+          }
         >
           {listening || recording ? <MicOff size={18} /> : <Mic size={18} />}
         </button>

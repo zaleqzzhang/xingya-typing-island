@@ -11016,6 +11016,28 @@ button.key:hover {
   cursor: pointer;
 }
 
+.teacher-mini-prompts {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  overflow-x: auto;
+  border-top: 1px dashed #eee2d4;
+}
+
+.teacher-mini-prompts button {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  color: #6b5b4c;
+  background: #fffaf3;
+  border: 1px solid #e7dccf;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
 @media (max-width: 640px) {
   .teacher-dock-actions {
     width: 100%;
