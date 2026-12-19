@@ -151,7 +151,8 @@ xingya-typing-island/
 │  ├─ media/                      # 11 张 WebP 高保真插图 + OG 封面
 │  ├─ favicon.svg
 │  └─ manifest.webmanifest
-├─ scripts/build_audio.py         # 可复现的配音生成脚本（macOS 神经语音）
+├─ scripts/build_audio_gemini.py  # 主配音管线：Magpie Gemini 3.8 Flash TTS + 母带
+├─ scripts/build_audio.py         # 备用配音管线：macOS 神经语音 + 母带
 ├─ src/
 │  ├─ components/                 # 布局、键盘、朗读按钮、弹窗、引导、设置
 │  ├─ context/AppContext.tsx      # 进度、奖励、设置、档案导入导出
@@ -167,9 +168,10 @@ xingya-typing-island/
 ## 视觉与配音说明
 
 - **插图**：11 张场景插图使用 Gemini Nano Banana 2.1 生成，统一“星芽”角色设定（薄荷绿圆润小龙、珊瑚红围巾、金色星形触角）与暖色 3D 黏土质感，再转为 WebP 压缩，全部随站点本地加载。
-- **配音**：使用 macOS 中文神经语音 `Flo (中文（中国大陆）)`，以 164 字/分钟的舒适语速和逐句设计的自然停顿生成，先以无损格式采集，再经 48 kHz 重采样、高低频均衡、柔和人声压缩、双遍线性响度归一（-16 LUFS 目标）与首尾淡入淡出，最终编码为 **AAC-LC 192 kbps / 48 kHz 立体声**。声音方向由 `magpie-vision` 对品牌主视觉、老师头像、课程与闯关插图的场景分析得出：欢迎采用 `C5–E5–G5` 三音阶梯（低音木琴逐渐过渡到高音星铃），答对/表扬采用 `C5–E5–G5` 软马林巴加钟琴泛音，三星结算采用 `C5–E5–G5–A5–G5–C6` 六音“摘星”动机，答错使用柔和的 `E5–C5` 下行木琴提示；提示音含左右交替声像、暖色低八度垫音、高频闪光与交叉立体声短尾音，10 节课程正文保持纯净人声；共 20 段，全部通过响度、峰值、编码规格与长静音质检。
-- **工具说明**：`magpie-vision` 用于插图理解与声音设计分析；`magpie-image` 当前只提供图像/视频生成，不提供语音或音频生成接口，因此音频的实际合成、母带与编码由本仓库的 `scripts/build_audio.py` 完成。
-- **可复现**：配音脚本位于 `scripts/build_audio.py`，文本与时长表位于 `src/data/narration.ts`。
+- **配音**：主配音使用 Magpie 网关的 **`litellm/free/gemini-3.8-flash-tts`**，选择 `Sulafat` 温暖声线，并以 `instructions` 指定“温柔、亲切、有微笑感、慢慢说、句间自然停顿”的小学老师语气；原始 24 kHz PCM 先经 `atempo=0.92` 舒适降速与 48 kHz 重采样，再做高低频均衡、柔和压缩、双遍线性响度归一（-16 LUFS 目标）与首尾淡入淡出，最终编码为 **AAC-LC 192 kbps / 48 kHz 立体声**。macOS 神经语音 `Flo` 管线保留为离线备用。
+- **场景提示音**：声音方向由 `magpie-vision` 对品牌主视觉、老师头像、课程与闯关插图的场景分析得出：欢迎采用 `C5–E5–G5` 三音阶梯（低音木琴逐渐过渡到高音星铃），答对/表扬采用 `C5–E5–G5` 软马林巴加钟琴泛音，三星结算采用 `C5–E5–G5–A5–G5–C6` 六音“摘星”动机，答错使用柔和的 `E5–C5` 下行木琴提示；提示音含左右交替声像、暖色低八度垫音、高频闪光与交叉立体声短尾音，10 节课程正文保持纯净人声；共 20 段，全部通过响度、峰值、编码规格与长静音质检。
+- **工具说明**：`magpie-vision` 用于插图理解与声音设计分析；`magpie-image` 当前只提供图像/视频生成，不提供语音或音频生成接口；实际配音通过 Magpie 网关的 `/v1/audio/speech` 调用 `litellm/free/gemini-3.8-flash-tts`，再由本仓库脚本完成母带、场景提示音混合与编码。
+- **可复现**：主配音脚本位于 `scripts/build_audio_gemini.py`，离线备用脚本位于 `scripts/build_audio.py`，文本与时长表位于 `src/data/narration.ts`。
 
 ## 部署到 GitHub Pages
 
