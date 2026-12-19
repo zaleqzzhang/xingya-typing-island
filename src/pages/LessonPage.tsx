@@ -261,7 +261,6 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
     setSlideIndex(nextIndex);
     setDemoKey(lesson.slides[nextIndex]?.focusKeys?.[0] ?? lesson.focusKeys[0] ?? 'f');
     if (!options.keepAudio) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
       if (!options.fromFullNarration && progress.settings.narration && !narrationBlockedRef.current) {
         startSlideNarration(nextIndex);
       }
