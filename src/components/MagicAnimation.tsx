@@ -6,9 +6,11 @@ import {
   Check,
   Clapperboard,
   Eye,
+  Pause,
   RotateCcw,
   Rocket,
   Sparkles,
+  Volume2,
   X,
 } from 'lucide-react';
 import { getSlideAnimation, type SlideAnimationSpec } from '../data/slideAnimations';
@@ -1421,6 +1423,11 @@ interface MagicAnimationProps {
   demoKey?: string;
   onSelectKey?: (key: string) => void;
   size?: 'panel' | 'theater';
+  narrationPlaying?: boolean;
+  narrationProgress?: number;
+  onToggleNarration?: () => void;
+  onReplay?: () => void;
+  replayToken?: number;
 }
 
 export function MagicAnimation({
@@ -1429,9 +1436,18 @@ export function MagicAnimation({
   demoKey,
   onSelectKey,
   size = 'panel',
+  narrationPlaying = false,
+  narrationProgress = 0,
+  onToggleNarration,
+  onReplay,
+  replayToken = 0,
 }: MagicAnimationProps) {
   const spec = getSlideAnimation(lessonId, slideIndex);
   const [replayTick, setReplayTick] = useState(0);
+  const handleReplay = () => {
+    setReplayTick((tick) => tick + 1);
+    onReplay?.();
+  };
 
   return (
     <section className={`magic-anim magic-anim-${size}`} aria-label={`知识动画：${spec.title}`}>
@@ -1440,20 +1456,38 @@ export function MagicAnimation({
           <Clapperboard size={13} /> 知识动画
         </span>
         <strong className="magic-anim-title">{spec.title}</strong>
+        {onToggleNarration && (
+          <button
+            type="button"
+            className={`magic-anim-listen ${narrationPlaying ? 'is-playing' : ''}`}
+            onClick={onToggleNarration}
+            aria-label={narrationPlaying ? '暂停本页讲解' : '听本页讲解'}
+            aria-pressed={narrationPlaying}
+            title={narrationPlaying ? '暂停本页讲解' : '听本页讲解'}
+          >
+            {narrationPlaying ? <Pause size={12} fill="currentColor" /> : <Volume2 size={12} />}
+            <span className="magic-anim-listen-text">{narrationPlaying ? '暂停讲解' : '听本页讲解'}</span>
+          </button>
+        )}
         <button
           type="button"
           className="magic-anim-replay"
-          onClick={() => setReplayTick((tick) => tick + 1)}
-          aria-label="重播这段知识动画"
+          onClick={handleReplay}
+          aria-label="重播这段知识动画和讲解"
         >
           <RotateCcw size={12} /> 重播
         </button>
       </div>
       <div
         className={`magic-anim-stage magic-anim-scene-${spec.kind}`}
-        key={`${lessonId}-${slideIndex}-${replayTick}`}
+        key={`${lessonId}-${slideIndex}-${replayTick}-${replayToken}`}
       >
         <Scene spec={spec} demoKey={demoKey} onSelectKey={onSelectKey} />
+        {narrationPlaying && (
+          <span className="magic-anim-progress" aria-hidden="true">
+            <i style={{ width: `${Math.round(Math.max(0, Math.min(1, narrationProgress)) * 100)}%` }} />
+          </span>
+        )}
       </div>
       <p className="magic-anim-caption">
         <Sparkles size={12} /> {spec.caption}

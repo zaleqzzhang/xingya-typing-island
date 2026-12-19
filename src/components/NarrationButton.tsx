@@ -10,6 +10,9 @@ interface NarrationButtonProps {
   variant?: 'soft' | 'solid' | 'icon';
   className?: string;
   rate?: number;
+  playing?: boolean;
+  onPlayingChange?: (playing: boolean) => void;
+  onTimeUpdate?: (currentTime: number) => void;
 }
 
 export function NarrationButton({
@@ -20,24 +23,37 @@ export function NarrationButton({
   variant = 'soft',
   className = '',
   rate = 1,
+  playing: playingOverride,
+  onPlayingChange,
+  onTimeUpdate,
 }: NarrationButtonProps) {
-  const [playing, setPlaying] = useState(false);
+  const [internalPlaying, setInternalPlaying] = useState(false);
+  const playing = playingOverride ?? internalPlaying;
   const mountedRef = useRef(true);
   const sourceRef = useRef<'audio' | 'speech' | null>(null);
+  const onPlayingChangeRef = useRef(onPlayingChange);
+  onPlayingChangeRef.current = onPlayingChange;
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      if (sourceRef.current === 'audio') stopNarration();
-      if (sourceRef.current === 'speech') stopSpeaking();
+      if (sourceRef.current === 'audio') {
+        stopNarration();
+        onPlayingChangeRef.current?.(false);
+      }
+      if (sourceRef.current === 'speech') {
+        stopSpeaking();
+        onPlayingChangeRef.current?.(false);
+      }
     };
   }, []);
 
   const finish = () => {
     if (!mountedRef.current) return;
     sourceRef.current = null;
-    setPlaying(false);
+    setInternalPlaying(false);
+    onPlayingChange?.(false);
   };
 
   const fallbackToSpeech = () => {
@@ -49,7 +65,8 @@ export function NarrationButton({
       rate,
       onStart: () => {
         sourceRef.current = 'speech';
-        if (mountedRef.current) setPlaying(true);
+        if (mountedRef.current) setInternalPlaying(true);
+        onPlayingChange?.(true);
       },
       onEnd: finish,
       onError: finish,
@@ -59,8 +76,8 @@ export function NarrationButton({
 
   const handleClick = () => {
     if (playing) {
-      if (sourceRef.current === 'audio') stopNarration();
-      if (sourceRef.current === 'speech') stopSpeaking();
+      stopNarration();
+      stopSpeaking();
       finish();
       return;
     }
@@ -69,13 +86,15 @@ export function NarrationButton({
     stopSpeaking();
     if (file) {
       sourceRef.current = 'audio';
-      setPlaying(true);
+      setInternalPlaying(true);
       const audio = playNarration(file, {
         onStart: () => {
-          if (mountedRef.current) setPlaying(true);
+          if (mountedRef.current) setInternalPlaying(true);
+          onPlayingChange?.(true);
         },
         onEnd: finish,
         onError: fallbackToSpeech,
+        onTimeUpdate,
       });
       if (!audio) fallbackToSpeech();
       return;

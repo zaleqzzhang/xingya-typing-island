@@ -94,7 +94,8 @@ def get_raw_audio(filename: str, text: str) -> Path:
         return raw
 
     last_error: Exception | None = None
-    for attempt in range(1, 4):
+    attempts = int(os.environ.get("XINGYA_TTS_ATTEMPTS", "4"))
+    for attempt in range(1, attempts + 1):
         try:
             print(f"  requesting {filename} (attempt {attempt})…", flush=True)
             audio = request_tts(text)
@@ -102,8 +103,12 @@ def get_raw_audio(filename: str, text: str) -> Path:
             return raw
         except Exception as error:
             last_error = error
-            if attempt < 3:
-                time.sleep(4 * attempt)
+            if attempt < attempts:
+                # Free-tier quota / rate-limit errors need a longer cool-down.
+                base_wait = int(os.environ.get("XINGYA_TTS_RETRY_BASE", "20")) if "429" in str(error) else 4
+                delay = min(90, base_wait * attempt)
+                print(f"  retrying {filename} in {delay}s…", flush=True)
+                time.sleep(delay)
     raise RuntimeError(f"无法生成 {filename}：{last_error}")
 
 
@@ -176,8 +181,12 @@ def probe_duration(path: Path) -> float:
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     selected = [arg for arg in sys.argv[1:] if arg.endswith(".m4a")]
-    targets = selected or list(base.TRANSCRIPTS.keys())
+    # Lesson audio is composed from the four per-slide narrations; use
+    # scripts/build_slide_audio_gemini.py for lesson clips.
+    targets = selected or [name for name in base.TRANSCRIPTS if name not in base.LESSON_SLIDE_KEYS]
     print(f"Gemini TTS: model={MODEL} voice={VOICE} atempo={ATEMPO} clips={len(targets)}")
+    if not selected:
+        print("提示：课程音频（含逐页同步讲解）请运行 scripts/build_slide_audio_gemini.py")
 
     with tempfile.TemporaryDirectory(prefix="xingya-gemini-", dir="/tmp") as tmp:
         tmp_dir = Path(tmp)

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
@@ -26,6 +26,7 @@ import { useApp, type LessonCompletionResult } from '../context/AppContext';
 import { LESSON_MAP, LESSONS } from '../data/lessons';
 import { PRACTICE_MODE_MAP } from '../data/practice';
 import { NARRATION_DURATIONS, NARRATION_TRANSCRIPTS } from '../data/narration';
+import { getSlideNarration, slideIndexAtNarrationTime } from '../data/slideNarrations';
 import { assetUrl, playNarration, playSound, stopNarration } from '../lib/audio';
 import { fingerOfBaseKey } from '../lib/fingers';
 import { Confetti } from '../components/Confetti';
@@ -48,10 +49,24 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
   const [completionResult, setCompletionResult] = useState<LessonCompletionResult | null>(null);
   const [completionScore, setCompletionScore] = useState(0);
   const [assistantExpanded, setAssistantExpanded] = useState(false);
+  const [slideNarrationPlaying, setSlideNarrationPlaying] = useState(false);
+  const [slideNarrationProgress, setSlideNarrationProgress] = useState(0);
+  const [fullNarrationPlaying, setFullNarrationPlaying] = useState(false);
+  const [replayToken, setReplayToken] = useState(0);
+  const slideIndexRef = useRef(0);
+  const fullNarrationRef = useRef(false);
+  const stageRef = useRef<Stage>('slides');
 
   useEffect(() => {
     setStage('slides');
+    stageRef.current = 'slides';
     setSlideIndex(0);
+    slideIndexRef.current = 0;
+    fullNarrationRef.current = false;
+    setSlideNarrationPlaying(false);
+    setSlideNarrationProgress(0);
+    setFullNarrationPlaying(false);
+    setReplayToken(0);
     setQuestionIndex(0);
     setSelectedAnswer(null);
     setCorrectCount(0);
@@ -62,8 +77,27 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
     setDemoKey(lesson.slides[0]?.focusKeys?.[0] ?? lesson.focusKeys[0] ?? 'f');
     let timer = 0;
     if (progress.settings.narration) {
+      const firstNarration = getSlideNarration(lesson.id, 0);
       timer = window.setTimeout(() => {
-        playNarration(lesson.audio);
+        if (slideIndexRef.current !== 0 || fullNarrationRef.current) return;
+        setSlideNarrationPlaying(true);
+        setSlideNarrationProgress(0);
+        playNarration(firstNarration.file, {
+          onStart: () => setSlideNarrationPlaying(true),
+          onTimeUpdate: (currentTime) => {
+            if (firstNarration.duration > 0) {
+              setSlideNarrationProgress(Math.max(0, Math.min(1, currentTime / firstNarration.duration)));
+            }
+          },
+          onEnd: () => {
+            setSlideNarrationPlaying(false);
+            setSlideNarrationProgress(0);
+          },
+          onError: () => {
+            setSlideNarrationPlaying(false);
+            setSlideNarrationProgress(0);
+          },
+        });
       }, 420);
     }
     return () => {
@@ -114,18 +148,90 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
   const transcript = NARRATION_TRANSCRIPTS[lesson.audio] ?? lesson.mascotLine;
   const practiceMode = PRACTICE_MODE_MAP[lesson.practiceMode];
 
-  const goToSlide = (index: number, options: { keepAudio?: boolean } = {}) => {
+  const startSlideNarration = (index: number) => {
+    const narration = getSlideNarration(lesson.id, index);
+    if (!narration.file) return;
+    setSlideNarrationPlaying(true);
+    setSlideNarrationProgress(0);
+    playNarration(narration.file, {
+      onStart: () => setSlideNarrationPlaying(true),
+      onTimeUpdate: (currentTime) => {
+        if (narration.duration > 0) {
+          setSlideNarrationProgress(Math.max(0, Math.min(1, currentTime / narration.duration)));
+        }
+      },
+      onEnd: () => {
+        setSlideNarrationPlaying(false);
+        setSlideNarrationProgress(0);
+      },
+      onError: () => {
+        setSlideNarrationPlaying(false);
+        setSlideNarrationProgress(0);
+      },
+    });
+  };
+
+  const goToSlide = (
+    index: number,
+    options: { keepAudio?: boolean; fromFullNarration?: boolean } = {},
+  ) => {
     if (!options.keepAudio) stopNarration();
+    if (!options.keepAudio) setSlideNarrationProgress(0);
     const nextIndex = Math.max(0, Math.min(lesson.slides.length - 1, index));
+    slideIndexRef.current = nextIndex;
     setSlideIndex(nextIndex);
     setDemoKey(lesson.slides[nextIndex]?.focusKeys?.[0] ?? lesson.focusKeys[0] ?? 'f');
-    if (!options.keepAudio) window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!options.keepAudio) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (!options.fromFullNarration && progress.settings.narration) {
+        startSlideNarration(nextIndex);
+      }
+    }
+  };
+
+  const toggleSlideNarration = () => {
+    if (slideNarrationPlaying) {
+      stopNarration();
+      setSlideNarrationPlaying(false);
+      setSlideNarrationProgress(0);
+      return;
+    }
+    setReplayToken((token) => token + 1);
+    startSlideNarration(slideIndexRef.current);
+  };
+
+  const replaySlide = () => {
+    if (!progress.settings.narration && !slideNarrationPlaying) return;
+    setReplayToken((token) => token + 1);
+    startSlideNarration(slideIndexRef.current);
+  };
+
+  const handleFullNarrationPlaying = (playing: boolean) => {
+    fullNarrationRef.current = playing;
+    setFullNarrationPlaying(playing);
+    if (playing) {
+      setSlideNarrationPlaying(false);
+      setSlideNarrationProgress(0);
+    }
+  };
+
+  const handleFullNarrationTime = (currentTime: number) => {
+    if (!fullNarrationRef.current || stageRef.current !== 'slides') return;
+    const targetIndex = slideIndexAtNarrationTime(lesson.audio, currentTime);
+    if (targetIndex !== slideIndexRef.current) {
+      goToSlide(targetIndex, { keepAudio: true, fromFullNarration: true });
+    }
   };
 
   const startQuiz = () => {
     stopNarration();
+    fullNarrationRef.current = false;
+    setFullNarrationPlaying(false);
+    setSlideNarrationPlaying(false);
+    setSlideNarrationProgress(0);
     setAssistantExpanded(false);
     setStage('quiz');
+    stageRef.current = 'quiz';
     setQuestionIndex(0);
     setSelectedAnswer(null);
     setCorrectCount(0);
@@ -156,6 +262,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
     setCompletionScore(score);
     setCompletionResult(result);
     setStage('complete');
+    stageRef.current = 'complete';
     playSound('complete', progress.settings.sound);
     if (result.firstTime) {
       window.setTimeout(() => {
@@ -170,6 +277,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
   const retryQuiz = () => {
     stopNarration();
     setStage('quiz');
+    stageRef.current = 'quiz';
     setQuestionIndex(0);
     setSelectedAnswer(null);
     setCorrectCount(0);
@@ -319,15 +427,20 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
             </span>
             <div>
               <strong>星星老师原声讲解</strong>
-              <small>{NARRATION_DURATIONS[lesson.audio] ?? Math.round(transcript.length / 4.2)} 秒 · 点击随时听</small>
+              <small>
+                {NARRATION_DURATIONS[lesson.audio] ?? Math.round(transcript.length / 4.2)} 秒 · 完整讲解 · 自动翻页
+              </small>
             </div>
             <NarrationButton
               file={lesson.audio}
               text={transcript}
-              label="听本课讲解"
-              playingLabel="正在讲解"
+              label="听整课讲解"
+              playingLabel="正在连播"
               variant="solid"
               rate={progress.settings.voiceRate}
+              playing={fullNarrationPlaying}
+              onPlayingChange={handleFullNarrationPlaying}
+              onTimeUpdate={handleFullNarrationTime}
             />
           </div>
         </div>
@@ -447,6 +560,11 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
               demoKey={demoKey}
               onSelectKey={setDemoKey}
               size="panel"
+              narrationPlaying={slideNarrationPlaying}
+              narrationProgress={slideNarrationProgress}
+              onToggleNarration={toggleSlideNarration}
+              onReplay={replaySlide}
+              replayToken={replayToken}
             />
 
             <FingerBadge char={demoChar} size="large" />
@@ -577,7 +695,14 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
           </div>
 
           <div className="quiz-footer">
-            <button type="button" className="btn btn-ghost" onClick={() => setStage('slides')}>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => {
+                stageRef.current = 'slides';
+                setStage('slides');
+              }}
+            >
               <ArrowLeft size={17} /> 回去看看知识卡
             </button>
             <div className="quiz-footer-right">
@@ -626,10 +751,13 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
                 <NarrationButton
                   file={lesson.audio}
                   text={transcript}
-                  label="听本课讲解"
-                  playingLabel="正在讲解"
+                  label="听整课讲解"
+                  playingLabel="正在连播"
                   variant="solid"
                   rate={progress.settings.voiceRate}
+                  playing={fullNarrationPlaying}
+                  onPlayingChange={handleFullNarrationPlaying}
+                  onTimeUpdate={handleFullNarrationTime}
                 />
                 <button
                   type="button"
@@ -684,7 +812,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
                   <button
                     type="button"
                     className="btn btn-ghost"
-                    onClick={() => goToSlide(slideIndex - 1, { keepAudio: true })}
+                    onClick={() => goToSlide(slideIndex - 1)}
                     disabled={slideIndex === 0}
                   >
                     <ArrowLeft size={17} /> 上一页
@@ -697,7 +825,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
                         className={`${index === slideIndex ? 'is-current' : ''} ${
                           index < slideIndex ? 'is-passed' : ''
                         }`}
-                        onClick={() => goToSlide(index, { keepAudio: true })}
+                        onClick={() => goToSlide(index)}
                         aria-label={`第 ${index + 1} 页：${slide.kicker}`}
                         aria-current={index === slideIndex ? 'step' : undefined}
                       >
@@ -721,7 +849,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
                     <button
                       type="button"
                       className="btn btn-primary"
-                      onClick={() => goToSlide(slideIndex + 1, { keepAudio: true })}
+                      onClick={() => goToSlide(slideIndex + 1)}
                     >
                       下一页
                       <ArrowRight size={17} />
@@ -748,6 +876,11 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
                   demoKey={demoKey}
                   onSelectKey={setDemoKey}
                   size="theater"
+                  narrationPlaying={slideNarrationPlaying}
+                  narrationProgress={slideNarrationProgress}
+                  onToggleNarration={toggleSlideNarration}
+                  onReplay={replaySlide}
+                  replayToken={replayToken}
                 />
 
                 <FingerBadge char={demoChar} size="large" />
@@ -788,10 +921,10 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
 
             <footer className="magic-classroom-foot">
               <span>
-                <Volume2 size={15} /> 点击“听本课讲解”可随时播放或暂停，翻页时讲解不会中断
+                <Volume2 size={15} /> 每一页都有对应的同步讲解；点“听整课讲解”会跟着讲解自动翻页
               </span>
               <span>
-                <Lightbulb size={15} /> 切换知识卡，重点按键与手指提示会自动同步
+                <Lightbulb size={15} /> 切换知识卡，动画、重点按键与手指提示会自动同步
               </span>
             </footer>
           </div>

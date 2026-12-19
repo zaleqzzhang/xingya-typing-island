@@ -3,6 +3,7 @@ export type SoundKind = 'click' | 'correct' | 'wrong' | 'complete' | 'levelup' |
 let audioContext: AudioContext | null = null;
 let audioBus: { master: GainNode; compressor: DynamicsCompressorNode; noise: AudioBuffer } | null = null;
 let currentNarration: HTMLAudioElement | null = null;
+let currentNarrationEnd: (() => void) | null = null;
 let currentUtterance: SpeechSynthesisUtterance | null = null;
 
 export function assetUrl(path: string): string {
@@ -215,32 +216,53 @@ export function playSound(kind: SoundKind, enabled = true): void {
 
 export function stopNarration(): void {
   if (currentNarration) {
-    currentNarration.pause();
-    currentNarration.currentTime = 0;
+    const audio = currentNarration;
+    const end = currentNarrationEnd;
     currentNarration = null;
+    currentNarrationEnd = null;
+    audio.pause();
+    audio.currentTime = 0;
+    end?.();
   }
 }
 
 export function playNarration(
   file: string,
-  callbacks: { onStart?: () => void; onEnd?: () => void; onError?: () => void } = {},
+  callbacks: {
+    onStart?: () => void;
+    onEnd?: () => void;
+    onError?: () => void;
+    onTimeUpdate?: (currentTime: number) => void;
+  } = {},
 ): HTMLAudioElement | null {
   if (typeof Audio === 'undefined') return null;
   stopNarration();
   stopSpeaking();
   const audio = new Audio(assetUrl(`audio/${file}`));
   currentNarration = audio;
+  currentNarrationEnd = callbacks.onEnd ?? null;
   audio.preload = 'auto';
+  const release = () => {
+    if (currentNarration === audio) {
+      currentNarration = null;
+      currentNarrationEnd = null;
+    }
+  };
   audio.addEventListener('play', () => callbacks.onStart?.());
+  audio.addEventListener('timeupdate', () => callbacks.onTimeUpdate?.(audio.currentTime));
   audio.addEventListener('ended', () => {
-    if (currentNarration === audio) currentNarration = null;
+    if (currentNarration !== audio) return;
+    release();
     callbacks.onEnd?.();
   });
   audio.addEventListener('error', () => {
-    if (currentNarration === audio) currentNarration = null;
+    if (currentNarration !== audio) return;
+    release();
     callbacks.onError?.();
   });
   void audio.play().catch(() => {
+    if (currentNarration !== audio) return;
+    release();
     callbacks.onError?.();
     callbacks.onEnd?.();
   });

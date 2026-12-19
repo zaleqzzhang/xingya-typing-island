@@ -46,17 +46,99 @@ TRANSCRIPTS: dict[str, str] = {
     "result-three.m4a": "哇，三颗星！[[slnc 180]]又快又准，太了不起了！",
     "result-two.m4a": "真不错！[[slnc 150]]再练一次，离三颗星只差一点点。",
     "result-one.m4a": "完成就是进步！[[slnc 150]]保持准确，下次一定会更好。",
-    "lesson-posture.m4a": "你好呀，小小探险家！[[slnc 220]]欢迎来到坐姿与手型课。[[slnc 240]]坐得稳，手指才会更听话。[[slnc 200]]记住三个一：眼睛离屏幕大约一臂远，胸口离桌沿大约一拳，双脚平放。[[slnc 260]]肩膀放松，手腕不要压在桌沿上。[[slnc 180]]手掌像握着一个看不见的小鸡蛋，手指自然弯曲。[[slnc 240]]现在，挺起小背，[[slnc 120]]跟我一起试一试吧！",
-    "lesson-keyboard-map.m4a": "键盘其实是一张有规律的地图。[[slnc 260]]中间一排，是基准排；上面是上排和数字排；下面是下排。[[slnc 240]]先把左手四指放在 A S D F，右手四指放在 J K L 分号。[[slnc 220]]摸一摸 F 和 J，你会找到两条小凸起，它们就是键盘上的路标。[[slnc 280]]以 G 和 H 的中间为界，左手负责左半边，右手负责右半边。[[slnc 220]]记住，不用一口气背下所有键。[[slnc 160]]先找到自己的小家，再慢慢出发。",
-    "lesson-home-base.m4a": "欢迎来到基准键大本营！[[slnc 240]]八个基准键，是八根手指温暖的小家。[[slnc 200]]左手四指住在 A S D F，右手四指住在 J K L 分号，两个大拇指轻轻放在空格键上方。[[slnc 260]]食指要负责旁边的 G 或 H，小指要负责回车和 Shift，所以每个小家都很重要。[[slnc 240]]刚开始，小指和无名指可能不太听话。[[slnc 160]]别着急，慢一点，让它们自己完成任务。[[slnc 220]]每天练两分钟，它们会越来越灵活。",
-    "lesson-home-row-flow.m4a": "敲完一个键，手指要去哪里呢？[[slnc 380]]答案是：回家！[[slnc 240]]G 在 F 的右边，由左手食指伸过去敲；H 在 J 的左边，由右手食指伸过去敲。[[slnc 240]]敲完以后，马上缩回 F 和 J，这就是回位小魔术。[[slnc 220]]回位，能让每次出发的位置都一样，手指就不会迷路。[[slnc 260]]来，跟着节拍试一次：[[slnc 160]]敲，回；[[slnc 160]]敲，回。",
-    "lesson-top-row.m4a": "云朵列车，要开进上排站啦！[[slnc 220]]上排字母是 Q W E R T Y U I O P。[[slnc 220]]左手负责 Q W E R T，右手负责 Y U I O P。[[slnc 240]]食指最灵活，所以左手食指负责 R 和 T，右手食指负责 Y 和 U。[[slnc 260]]敲上排键的时候，手掌不要整个抬起来，只让需要工作的那根手指向上伸。[[slnc 200]]敲完，像弹簧一样回到基准键。[[slnc 240]]记住：向上伸，敲一下，马上回家！",
-    "lesson-bottom-row.m4a": "小潜艇要下潜啦！[[slnc 220]]下排字母是 Z X C V B N M。[[slnc 220]]左小指管 Z，左无名指管 X，左中指管 C，左食指管 V 和 B；右食指管 N 和 M。[[slnc 260]]下排离手掌最近，但向下伸的时候，手腕很容易跟着往下塌。[[slnc 220]]我们要让手背保持像小拱桥一样稳稳的，只动负责的那根手指。[[slnc 240]]敲到字母珍珠以后，马上回到基准键。",
-    "lesson-numbers-symbols.m4a": "数字魔法塔到啦！[[slnc 220]]数字键 1 2 3 4 5 归左手，6 7 8 9 0 归右手。[[slnc 220]]4 和 5 由左手食指负责，6 和 7 由右手食指负责。[[slnc 260]]数字键上面还藏着符号，要请 Shift 来当魔法搭档。[[slnc 220]]记住口诀：两只手合作。[[slnc 260]]左手敲键，右手小指按 Shift；右手敲键，左手小指按 Shift。[[slnc 260]]比如打艾特符号，右手小指按住 Shift，左手无名指敲 2。[[slnc 180]]打完以后，马上松开 Shift 哦。",
-    "lesson-words-sprint.m4a": "小火箭的燃料，是稳稳的节奏。[[slnc 220]]打单词的时候，眼睛看屏幕，提前看下一个字母。[[slnc 200]]每个字母敲清楚，单词之间，用大拇指轻轻按一下空格。[[slnc 220]]只用一个大拇指按空格就够了，按一下就松开，不要一直压着。[[slnc 260]]如果打错了，别慌，找到正确的键继续往下。[[slnc 220]]记住，先做到一个字母都不漏，再慢慢提速。[[slnc 240]]准确，是速度最好的朋友。",
-    "lesson-pinyin-poet.m4a": "汉字是怎么敲出来的呢？[[slnc 380]]电脑键盘上虽然没有汉字，但我们可以先敲出拼音，再请输入法，把候选汉字列出来。[[slnc 260]]第一步，输入拼音字母；第二步，看候选框；第三步，按空格或者数字键选词。[[slnc 260]]大多数输入法里，按空格，会选择第一个候选词。[[slnc 220]]比如想打春天，就敲 chun tian，再按空格确认。[[slnc 240]]如果候选词不对，可以用数字键或方向键换一个。[[slnc 220]]平时多读多拼，你就能像小诗人一样，把汉字轻松敲出来。",
-    "lesson-blind-typing.m4a": "欢迎来到盲打小城堡！[[slnc 220]]真正的盲打，不是闭上眼睛乱猜，而是眼睛看着屏幕，手指靠 F 和 J 的小凸起，还有敲完回位的习惯，来找到路。[[slnc 280]]提速有一个三步法：[[slnc 160]]慢，稳，快。[[slnc 220]]先用很慢的速度，把每个键敲对；连续几次保持同样的准确率；然后每次只比刚才快一点点。[[slnc 240]]如果错误变多，就回到稍慢的速度。[[slnc 260]]记住，准确第一，[[slnc 140]]速度自然会来。",
 }
+
+# 每节课的 4 段逐页讲解稿：与知识卡上的动画逐步骤对应。
+# 文件名规则：slide-<lessonId>-<1..4>.m4a
+LESSON_SLIDE_KEYS: dict[str, list[str]] = {
+    "lesson-posture.m4a": ["slide-posture-1", "slide-posture-2", "slide-posture-3", "slide-posture-4"],
+    "lesson-keyboard-map.m4a": [
+        "slide-keyboard-map-1",
+        "slide-keyboard-map-2",
+        "slide-keyboard-map-3",
+        "slide-keyboard-map-4",
+    ],
+    "lesson-home-base.m4a": ["slide-home-base-1", "slide-home-base-2", "slide-home-base-3", "slide-home-base-4"],
+    "lesson-home-row-flow.m4a": ["slide-home-flow-1", "slide-home-flow-2", "slide-home-flow-3", "slide-home-flow-4"],
+    "lesson-top-row.m4a": ["slide-top-row-1", "slide-top-row-2", "slide-top-row-3", "slide-top-row-4"],
+    "lesson-bottom-row.m4a": ["slide-bottom-row-1", "slide-bottom-row-2", "slide-bottom-row-3", "slide-bottom-row-4"],
+    "lesson-numbers-symbols.m4a": [
+        "slide-numbers-symbols-1",
+        "slide-numbers-symbols-2",
+        "slide-numbers-symbols-3",
+        "slide-numbers-symbols-4",
+    ],
+    "lesson-words-sprint.m4a": [
+        "slide-words-sprint-1",
+        "slide-words-sprint-2",
+        "slide-words-sprint-3",
+        "slide-words-sprint-4",
+    ],
+    "lesson-pinyin-poet.m4a": ["slide-pinyin-poet-1", "slide-pinyin-poet-2", "slide-pinyin-poet-3", "slide-pinyin-poet-4"],
+    "lesson-blind-typing.m4a": [
+        "slide-blind-typing-1",
+        "slide-blind-typing-2",
+        "slide-blind-typing-3",
+        "slide-blind-typing-4",
+    ],
+}
+
+SLIDE_TRANSCRIPTS: dict[str, str] = {
+    # 坐姿与手型
+    "slide-posture-1": "欢迎来到坐姿与手型课！[[slnc 220]]先看这位小朋友：背挺直，肩膀放松，双脚稳稳放好。[[slnc 200]]坐得像小松树一样直，手指才会更听话。",
+    "slide-posture-2": "坐姿有三个一。[[slnc 200]]眼睛离屏幕大约一臂远；[[slnc 180]]胸口离桌沿大约一拳；[[slnc 180]]双脚平放在地面，这就是一平。[[slnc 220]]跟着动画里的亮点，一项一项检查吧。",
+    "slide-posture-3": "小手要变成一座轻轻的小拱桥。[[slnc 200]]掌心像握着一个看不见的小鸡蛋，手指自然弯曲，[[slnc 160]]指尖轻轻落在 A S D F、J K L 分号上。",
+    "slide-posture-4": "看看这两个坐姿：[[slnc 180]]左边坐得直直的是小松树，右边趴在桌子上的是小懒虫。[[slnc 240]]坐直了，眼睛看得清，肩膀也不酸。[[slnc 180]]我们都要做小松树哦。",
+    # 认识键盘
+    "slide-keyboard-map-1": "键盘其实是一张有规律的地图。[[slnc 200]]上面是数字排，往下是上排，中间是基准排，最下面是下排。[[slnc 220]]记住这四条小路，找键就容易多啦。",
+    "slide-keyboard-map-2": "现在把左右食指放到 F 和 J 上，[[slnc 160]]摸一摸，你会摸到两条小凸起。[[slnc 200]]它们就像键盘上的小路灯，闭上眼睛也能找到基准键。",
+    "slide-keyboard-map-3": "以 G 和 H 的中间为界，左手负责左半边，右手负责右半边。[[slnc 200]]两个大拇指一起管空格键。[[slnc 180]]哪边归哪只手，看动画就明白啦。",
+    "slide-keyboard-map-4": "认识键盘，不用死记硬背。[[slnc 200]]先把左手四指放在 A S D F，右手四指放在 J K L 分号，[[slnc 160]]再用手指去感受每个键的距离。",
+    # 基准键：八个小家
+    "slide-home-base-1": "欢迎来到基准键大本营！[[slnc 200]]A S D F 是左手四根手指的小家，J K L 分号是右手四根手指的小家。[[slnc 220]]八根手指，八个温暖的小家。",
+    "slide-home-base-2": "一根手指，一个家。[[slnc 200]]左手从左到右：小指 A，无名指 S，中指 D，食指 F。[[slnc 200]]右手从左到右：食指 J，中指 K，无名指 L，小指分号。",
+    "slide-home-base-3": "把八根手指轻轻搭在基准键上，手掌中间留出一个小拱门。[[slnc 200]]指尖像小锤子一样轻轻弹一下，[[slnc 160]]敲完马上回到自己的家。",
+    "slide-home-base-4": "小指和无名指最会偷懒。[[slnc 180]]看，A、S、L 和分号亮起来了，[[slnc 180]]这些键要请它们自己来敲，别总是让食指帮忙哦。",
+    # 回位小魔术
+    "slide-home-flow-1": "G 和 H 住在 F 和 J 的中间。[[slnc 200]]看，左手食指从 F 向右伸，敲一下 G，再回到 F；[[slnc 200]]右手食指从 J 向左伸，敲一下 H，再回到 J。",
+    "slide-home-flow-2": "敲完键，手指要去哪里呢？[[slnc 260]]答案是回家！[[slnc 200]]基准键像一块小磁铁，敲完别的键，手指就被吸回 F 和 J，[[slnc 180]]下一次出发就不会迷路。",
+    "slide-home-flow-3": "跟着节拍，慢动作练一次。[[slnc 200]]第一步，从基准键出发；[[slnc 180]]第二步，轻轻敲一下目标键；[[slnc 180]]第三步，马上回到 F 和 J。[[slnc 200]]敲，回；敲，回。",
+    "slide-home-flow-4": "敲完 G，如果手指停在 G 上，下一次敲 F 就会慢半拍。[[slnc 240]]看，动画里提醒我们：别停在别人的家。[[slnc 200]]敲完马上回位，才是真本事。",
+    # 上排探险
+    "slide-top-row-1": "云朵列车开进上排站啦！[[slnc 200]]上排字母从左到右是 Q W E R T Y U I O P。[[slnc 220]]左手负责 Q W E R T，右手负责 Y U I O P。",
+    "slide-top-row-2": "每一根手指只管自己那一列。[[slnc 180]]Q 对 A，W 对 S，E 对 D；[[slnc 200]]食指最灵活，左手食指管 R 和 T，右手食指管 Y 和 U。",
+    "slide-top-row-3": "敲上排键，手掌不要整个抬起来。[[slnc 200]]看，左手食指从 F 向上伸到 R，敲一下回到 F；[[slnc 200]]右手食指从 J 向上伸到 U，敲一下回到 J。",
+    "slide-top-row-4": "上排离基准键最远，敲完更要记得回家。[[slnc 200]]像弹簧一样，敲一下，马上缩回 F 和 J。[[slnc 200]]向上伸，敲一下，马上回位，你学会了吗？",
+    # 下排奇遇
+    "slide-bottom-row-1": "小潜艇下潜啦！[[slnc 200]]下排字母是 Z X C V B N M，旁边还有逗号、句号和斜杠。[[slnc 220]]左手管左边，右手管右边，一起向下探一探。",
+    "slide-bottom-row-2": "下排也有自己的分工：[[slnc 180]]左小指管 Z，左无名指管 X，左中指管 C，左食指管 V 和 B，[[slnc 180]]右食指管 N 和 M。",
+    "slide-bottom-row-3": "向下伸的时候，手腕要保持稳定，别跟着往下塌。[[slnc 220]]看，左手食指从 F 向下敲 V，再回 F；[[slnc 180]]右手食指从 J 向下敲 N，再回 J。",
+    "slide-bottom-row-4": "敲到下排的字母珍珠以后，千万别停在那里。[[slnc 200]]马上回到 F 和 J 的家，手背像小拱桥一样稳稳的，[[slnc 180]]下一次出发才会又快又准。",
+    # 数字与符号
+    "slide-numbers-symbols-1": "数字魔法塔到啦！[[slnc 200]]数字键 1 2 3 4 5 归左手，6 7 8 9 0 归右手。[[slnc 220]]左边亮起来的时候是左手，右边亮起来的时候是右手。",
+    "slide-numbers-symbols-2": "数字键的手指分工是：[[slnc 180]]1 左小指，2 左无名指，3 左中指，4 和 5 左食指；[[slnc 180]]6 和 7 右食指，8 右中指，9 右无名指，0 右小指。",
+    "slide-numbers-symbols-3": "数字键上面还藏着符号，要请 Shift 来当魔法搭档。[[slnc 200]]看：右小指按住 Shift，左小指敲 1，变成感叹号；[[slnc 180]]右小指按住 Shift，左无名指敲 2，变成艾特符号；[[slnc 180]]右手敲斜杠的时候，就请左小指按住 Shift，变成问号。",
+    "slide-numbers-symbols-4": "记住，Shift 不能一只手全包。[[slnc 180]]左手敲键，右手小指按 Shift；右手敲键，左手小指按 Shift。[[slnc 200]]两只手合作，手指才不会打结。[[slnc 180]]打完符号，记得马上松开 Shift 哦。",
+    # 单词小火箭
+    "slide-words-sprint-1": "小火箭的燃料，是稳稳的节奏。[[slnc 200]]看，cat、dog、sun 三个单词跟着拍子，一下一下均匀地向前走。[[slnc 180]]不忽快，也不忽慢。",
+    "slide-words-sprint-2": "打完一个单词，用大拇指轻轻按一下空格。[[slnc 200]]看，敲完 cat，大拇指轻点空格，再接着敲 dog。[[slnc 180]]按一下就松开，不要一直压着。",
+    "slide-words-sprint-3": "敲键盘的时候，眼睛要比手指快半步。[[slnc 200]]手指正在敲当前这个字母，眼睛已经看向下一个字母了。[[slnc 180]]这样手指就不用停下来找方向。",
+    "slide-words-sprint-4": "这些小习惯会让小火箭漏油：[[slnc 180]]用食指按空格，连续猛敲空格，为了快而低头找键。[[slnc 220]]避开它们，用大拇指轻点一次空格，准确率才会稳稳的。",
+    # 拼音小诗人
+    "slide-pinyin-poet-1": "汉字是怎么敲出来的呢？[[slnc 240]]看，先敲出拼音 chun，输入法会列出候选字，[[slnc 200]]再按一下空格，春字就跳到屏幕上啦。",
+    "slide-pinyin-poet-2": "记住拼音输入三步口诀：[[slnc 180]]第一步，想好拼音；[[slnc 160]]第二步，用正确指法敲字母；[[slnc 160]]第三步，看候选框，按空格或数字键选词。",
+    "slide-pinyin-poet-3": "打拼音的时候，手指从基准键出发，眼睛要留在候选框上。[[slnc 220]]看，候选词亮起来了，找到想要的词，再按空格或数字键确认。",
+    "slide-pinyin-poet-4": "遇到小问题别着急。[[slnc 180]]候选词不对，就按对应的数字键换一个；[[slnc 180]]拼音打错了，就按退格键删掉，再重新敲。[[slnc 200]]多读多拼，你也能像小诗人一样。",
+    # 盲打小城堡
+    "slide-blind-typing-1": "欢迎来到盲打小城堡！[[slnc 200]]真正的盲打，不是闭上眼睛乱猜。[[slnc 200]]看，眼睛看着屏幕，键盘上的字母慢慢藏起来，[[slnc 180]]手指靠 F 和 J 的小凸起找到路。",
+    "slide-blind-typing-2": "盲打有三个好帮手：[[slnc 180]]第一，摸一摸 F 和 J 的小凸起；[[slnc 160]]第二，敲完就回位；[[slnc 160]]第三，固定手指分工。[[slnc 200]]有它们帮忙，不看键盘也能敲对。",
+    "slide-blind-typing-3": "提速有一个三步法：[[slnc 160]]慢、稳、快。[[slnc 200]]先用很慢的速度，把每个键都敲对；[[slnc 180]]再连续几次保持准确；[[slnc 180]]最后每次只比刚才快一点点。",
+    "slide-blind-typing-4": "别让假盲打骗了自己。[[slnc 180]]闭着眼睛乱猜可不行；[[slnc 180]]不确定的时候，轻轻摸一摸 F 和 J，确认手指在家。[[slnc 200]]不省略回位，准确第一，速度自然会来。",
+}
+
+# 整课讲解由 4 段逐页讲解按顺序拼成，保证音频与知识卡动画一一对应。
+for _lesson_file, _slide_keys in LESSON_SLIDE_KEYS.items():
+    TRANSCRIPTS[_lesson_file] = "[[slnc 420]]".join(SLIDE_TRANSCRIPTS[_key] for _key in _slide_keys)
 
 # Warm, bell-like pentatonic chimes for game moments. Frequencies are in Hz;
 # each tuple is (frequency, start_seconds, duration_seconds, amplitude, stereo_pan).

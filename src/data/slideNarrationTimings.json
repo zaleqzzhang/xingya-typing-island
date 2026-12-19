@@ -1,0 +1,197 @@
+{
+  "clips": {
+    "slide-blind-typing-1.m4a": 15.31,
+    "slide-blind-typing-2.m4a": 15.4,
+    "slide-blind-typing-3.m4a": 15.2,
+    "slide-blind-typing-4.m4a": 14.96,
+    "slide-bottom-row-1.m4a": 15.88,
+    "slide-bottom-row-2.m4a": 13.07,
+    "slide-bottom-row-3.m4a": 14.64,
+    "slide-bottom-row-4.m4a": 12.58,
+    "slide-home-base-1.m4a": 13.41,
+    "slide-home-base-2.m4a": 21.0,
+    "slide-home-base-3.m4a": 13.63,
+    "slide-home-base-4.m4a": 12.24,
+    "slide-home-flow-1.m4a": 16.85,
+    "slide-home-flow-2.m4a": 14.79,
+    "slide-home-flow-3.m4a": 16.85,
+    "slide-home-flow-4.m4a": 13.13,
+    "slide-keyboard-map-1.m4a": 16.87,
+    "slide-keyboard-map-2.m4a": 12.85,
+    "slide-keyboard-map-3.m4a": 12.9,
+    "slide-keyboard-map-4.m4a": 15.25,
+    "slide-numbers-symbols-1.m4a": 15.33,
+    "slide-numbers-symbols-2.m4a": 18.6,
+    "slide-numbers-symbols-3.m4a": 22.76,
+    "slide-numbers-symbols-4.m4a": 18.4,
+    "slide-pinyin-poet-1.m4a": 12.49,
+    "slide-pinyin-poet-2.m4a": 14.52,
+    "slide-pinyin-poet-3.m4a": 12.85,
+    "slide-pinyin-poet-4.m4a": 14.92,
+    "slide-posture-1.m4a": 13.68,
+    "slide-posture-2.m4a": 17.8,
+    "slide-posture-3.m4a": 18.1,
+    "slide-posture-4.m4a": 17.9,
+    "slide-top-row-1.m4a": 23.83,
+    "slide-top-row-2.m4a": 16.26,
+    "slide-top-row-3.m4a": 15.68,
+    "slide-top-row-4.m4a": 14.27,
+    "slide-words-sprint-1.m4a": 13.01,
+    "slide-words-sprint-2.m4a": 13.21,
+    "slide-words-sprint-3.m4a": 13.26,
+    "slide-words-sprint-4.m4a": 18.58
+  },
+  "gap": 0.55,
+  "lessons": {
+    "lesson-blind-typing.m4a": {
+      "duration": 62.52,
+      "slides": [
+        "slide-blind-typing-1.m4a",
+        "slide-blind-typing-2.m4a",
+        "slide-blind-typing-3.m4a",
+        "slide-blind-typing-4.m4a"
+      ],
+      "starts": [
+        0.0,
+        15.86,
+        31.81,
+        47.56
+      ]
+    },
+    "lesson-bottom-row.m4a": {
+      "duration": 57.81,
+      "slides": [
+        "slide-bottom-row-1.m4a",
+        "slide-bottom-row-2.m4a",
+        "slide-bottom-row-3.m4a",
+        "slide-bottom-row-4.m4a"
+      ],
+      "starts": [
+        0.0,
+        16.43,
+        30.05,
+        45.23
+      ]
+    },
+    "lesson-home-base.m4a": {
+      "duration": 61.92,
+      "slides": [
+        "slide-home-base-1.m4a",
+        "slide-home-base-2.m4a",
+        "slide-home-base-3.m4a",
+        "slide-home-base-4.m4a"
+      ],
+      "starts": [
+        0.0,
+        13.96,
+        35.51,
+        49.68
+      ]
+    },
+    "lesson-home-row-flow.m4a": {
+      "duration": 63.28,
+      "slides": [
+        "slide-home-flow-1.m4a",
+        "slide-home-flow-2.m4a",
+        "slide-home-flow-3.m4a",
+        "slide-home-flow-4.m4a"
+      ],
+      "starts": [
+        0.0,
+        17.4,
+        32.74,
+        50.14
+      ]
+    },
+    "lesson-keyboard-map.m4a": {
+      "duration": 59.52,
+      "slides": [
+        "slide-keyboard-map-1.m4a",
+        "slide-keyboard-map-2.m4a",
+        "slide-keyboard-map-3.m4a",
+        "slide-keyboard-map-4.m4a"
+      ],
+      "starts": [
+        0.0,
+        17.42,
+        30.82,
+        44.27
+      ]
+    },
+    "lesson-numbers-symbols.m4a": {
+      "duration": 76.73,
+      "slides": [
+        "slide-numbers-symbols-1.m4a",
+        "slide-numbers-symbols-2.m4a",
+        "slide-numbers-symbols-3.m4a",
+        "slide-numbers-symbols-4.m4a"
+      ],
+      "starts": [
+        0.0,
+        15.88,
+        35.03,
+        58.34
+      ]
+    },
+    "lesson-pinyin-poet.m4a": {
+      "duration": 56.43,
+      "slides": [
+        "slide-pinyin-poet-1.m4a",
+        "slide-pinyin-poet-2.m4a",
+        "slide-pinyin-poet-3.m4a",
+        "slide-pinyin-poet-4.m4a"
+      ],
+      "starts": [
+        0.0,
+        13.04,
+        28.11,
+        41.51
+      ]
+    },
+    "lesson-posture.m4a": {
+      "duration": 69.13,
+      "slides": [
+        "slide-posture-1.m4a",
+        "slide-posture-2.m4a",
+        "slide-posture-3.m4a",
+        "slide-posture-4.m4a"
+      ],
+      "starts": [
+        0.0,
+        14.23,
+        32.58,
+        51.23
+      ]
+    },
+    "lesson-top-row.m4a": {
+      "duration": 71.69,
+      "slides": [
+        "slide-top-row-1.m4a",
+        "slide-top-row-2.m4a",
+        "slide-top-row-3.m4a",
+        "slide-top-row-4.m4a"
+      ],
+      "starts": [
+        0.0,
+        24.38,
+        41.19,
+        57.42
+      ]
+    },
+    "lesson-words-sprint.m4a": {
+      "duration": 59.71,
+      "slides": [
+        "slide-words-sprint-1.m4a",
+        "slide-words-sprint-2.m4a",
+        "slide-words-sprint-3.m4a",
+        "slide-words-sprint-4.m4a"
+      ],
+      "starts": [
+        0.0,
+        13.56,
+        27.32,
+        41.13
+      ]
+    }
+  }
+}
