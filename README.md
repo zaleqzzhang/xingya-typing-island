@@ -34,7 +34,19 @@
 
 | 盲打小城堡 | 单词小火箭 |
 | --- | --- |
-| ![盲打小城堡](public/media/lesson-blind.webp) | ![单词小火箭](public/media/practice-rocket.webp) |
+| ![盲打小城堡](public/media/lesson-blind.webp) | ![单词小火箭](public/media/lesson-words-sprint.webp) |
+
+| 认识键盘 | 回位小魔术 |
+| --- | --- |
+| ![认识键盘](public/media/lesson-keyboard-map.webp) | ![回位小魔术](public/media/lesson-home-flow.webp) |
+
+| 基准键热身操 | 字母流星雨 |
+| --- | --- |
+| ![基准键热身操](public/media/practice-home-warmup.webp) | ![字母流星雨](public/media/practice-letter-rain.webp) |
+
+| 弱键特训营 | 单词小火箭闯关 |
+| --- | --- |
+| ![弱键特训营](public/media/practice-smart-drill.webp) | ![单词小火箭闯关](public/media/practice-rocket.webp) |
 
 ## 核心功能
 
@@ -117,7 +129,7 @@
 ### 5. 趣味与反馈
 
 - 星芽吉祥物全程陪伴：欢迎页、首页、课程、闯关、结算、语音教室
-- 11 张原创高保真 3D 插图，统一角色与配色
+- 17 张原创高保真 3D 插图：10 节课程与 6 种玩法全部拥有专属封面，统一“星芽”角色与配色
 - 自研 Web Audio 实时音效引擎：带滤波噪声与低频“触感”的轻柔机械键帽声、马林巴与玻璃钟泛音奖励、双声道交替声像、柔和木质感错误反馈，以及压缩器保护，无需额外音效文件
 - 连击能量条、命中气泡、三星评价、彩纸庆祝、升级横幅
 - 每日三步任务与今日目标环
@@ -153,7 +165,7 @@ xingya-typing-island/
 ├─ .github/workflows/deploy.yml   # GitHub Pages 自动部署
 ├─ public/
 │  ├─ audio/                      # 60 段 m4a：40 段逐页同步讲解、10 段整课连播与 10 段反馈/提示
-│  ├─ media/                      # 11 张 WebP 高保真插图 + OG 封面
+│  ├─ media/                      # 17 张 WebP 高保真插图 + OG 封面
 │  ├─ favicon.svg
 │  └─ manifest.webmanifest
 ├─ scripts/build_slide_audio_gemini.py # 逐页同步讲解 + 整课连播拼合管线
@@ -175,10 +187,10 @@ xingya-typing-island/
 
 ## 视觉与配音说明
 
-- **插图**：11 张场景插图使用 Gemini Nano Banana 2.1 生成，统一“星芽”角色设定（薄荷绿圆润小龙、珊瑚红围巾、金色星形触角）与暖色 3D 黏土质感，再转为 WebP 压缩，全部随站点本地加载。
+- **插图**：17 张场景插图统一“星芽”角色设定（薄荷绿圆润小龙、珊瑚红围巾、金色星形触角）与暖色 3D 黏土质感。首批 11 张使用 Gemini Nano Banana 2.1 生成；补齐的 6 张课程/玩法专属插图（认识键盘、回位小魔术、单词小火箭、基准键热身操、字母流星雨、弱键特训营）由 Magpie 网关 `litellm/free/tencent/hy-image-3.5` 参考既有角色图生成，统一裁切为 1400×781 并转为 WebP 压缩，全部随站点本地加载。
 - **配音**：主配音使用 Magpie 网关的 **`litellm/free/gemini-3.8-flash-tts`**，选择 `Sulafat` 温暖声线，并以 `instructions` 指定“温柔、亲切、有微笑感、慢慢说、句间自然停顿”的小学老师语气；原始 24 kHz PCM 先经 `atempo=0.92` 舒适降速与 48 kHz 重采样，再做高低频均衡、柔和压缩、双遍线性响度归一（-16 LUFS 目标）与首尾淡入淡出，最终编码为 **AAC-LC 192 kbps / 48 kHz 立体声**。macOS 神经语音 `Flo` 管线保留为离线备用。
 - **逐页同步讲解**：40 张知识卡各有一段 12–21 秒的专属讲解，文案按照该页动画的步骤顺序撰写（例如“左食指 F→R→F，右食指 J→U→J”），因此声音说到哪一步，动画就演示到哪一步；10 段整课讲解由对应 4 段逐页讲解以 0.55 秒自然停顿拼合，并生成 `src/data/slideNarrationTimings.json` 记录每段起点，供整课连播自动翻页使用。
-- **场景提示音**：声音方向由 `magpie-vision` 对品牌主视觉、老师头像、课程与闯关插图的场景分析得出：欢迎采用 `C5–E5–G5` 三音阶梯（低音木琴逐渐过渡到高音星铃），答对/表扬采用 `C5–E5–G5` 软马林巴加钟琴泛音，三星结算采用 `C5–E5–G5–A5–G5–C6` 六音“摘星”动机，答错使用柔和的 `E5–C5` 下行木琴提示；提示音含左右交替声像、暖色低八度垫音、高频闪光与交叉立体声短尾音，10 节课程正文保持纯净人声；共 20 段，全部通过响度、峰值、编码规格与长静音质检。
+- **场景提示音**：声音方向由 `magpie-vision` 对品牌主视觉、老师头像、课程与闯关插图的场景分析得出：欢迎采用 `C5–E5–G5` 三音阶梯（低音木琴逐渐过渡到高音星铃），答对/表扬采用 `C5–E5–G5` 软马林巴加钟琴泛音，三星结算采用 `C5–E5–G5–A5–G5–C6` 六音“摘星”动机，答错使用柔和的 `E5–C5` 下行木琴提示；提示音含左右交替声像、暖色低八度垫音、高频闪光与交叉立体声短尾音，仅用于欢迎、反馈与结算等 10 段基础配音，课程正文保持纯净人声；全部 60 段音频均通过响度、峰值、编码规格与长静音质检。
 - **工具说明**：`magpie-vision` 用于插图理解与声音设计分析；`magpie-image` 当前只提供图像/视频生成，不提供语音或音频生成接口；实际配音通过 Magpie 网关的 `/v1/audio/speech` 调用 `litellm/free/gemini-3.8-flash-tts`，再由本仓库脚本完成母带、场景提示音混合与编码。
 - **可复现**：逐页与整课讲解由 `scripts/build_slide_audio_gemini.py` 生成（`scripts/build_audio.py` 内为 40 段逐页文稿），其它提示音由 `scripts/build_audio_gemini.py` 生成，离线备用脚本位于 `scripts/build_audio.py`；应用侧文稿与时长表位于 `src/data/slideNarrations.ts`、`src/data/narration.ts` 与自动生成的 `src/data/slideNarrationTimings.json`。
 

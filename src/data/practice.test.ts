@@ -64,6 +64,16 @@ describe('curriculum integrity', () => {
     }
   });
 
+  it('gives every lesson and practice mode its own illustration cover', () => {
+    const lessonCovers = LESSONS.map((lesson) => lesson.cover);
+    expect(new Set(lessonCovers).size, 'lesson covers should be unique').toBe(LESSONS.length);
+    for (const lesson of LESSONS) {
+      expect(lesson.cover, lesson.id).toMatch(/^lesson-[a-z-]+\.webp$/);
+    }
+    expect(PRACTICE_MODES.every((mode) => Boolean(mode.cover))).toBe(true);
+    expect(PRACTICE_MODES.every((mode) => /\.webp$/.test(mode.cover ?? ''))).toBe(true);
+  });
+
   it('covers the essential finger assignments accurately', () => {
     const home = LESSONS.find((lesson) => lesson.id === 'home-base')!;
     const homeText = JSON.stringify(home);

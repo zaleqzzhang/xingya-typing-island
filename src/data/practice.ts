@@ -14,6 +14,7 @@ export const PRACTICE_MODES: PracticeMode[] = [
     difficulty: 1,
     skills: ['基准键', '回位', '节奏'],
     count: 10,
+    cover: 'practice-home-warmup.webp',
   },
   {
     id: 'letter-rain',
@@ -27,6 +28,7 @@ export const PRACTICE_MODES: PracticeMode[] = [
     difficulty: 1,
     skills: ['字母定位', '手指分工', '反应'],
     count: 18,
+    cover: 'practice-letter-rain.webp',
   },
   {
     id: 'word-rocket',
@@ -82,6 +84,7 @@ export const PRACTICE_MODES: PracticeMode[] = [
     difficulty: 2,
     skills: ['自适应', '弱键', '个性化'],
     count: 12,
+    cover: 'practice-smart-drill.webp',
   },
 ];
 
