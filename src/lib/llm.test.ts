@@ -94,6 +94,11 @@ describe('offline teacher', () => {
     expect(getOfflineReply('讲个打字小故事').text).toContain('星芽');
     expect(getOfflineReply('给我一个挑战').action?.route).toBe('/practice/home-warmup');
   });
+
+  it('says goodnight and acknowledges when the child leaves for practice', () => {
+    expect(getOfflineReply('晚安', { name: '小星' }).text).toContain('晚安');
+    expect(getOfflineReply('我要去练习了', { name: '小星' }).text).toContain('去专心完成');
+  });
 });
 
 describe('LLM settings validation', () => {

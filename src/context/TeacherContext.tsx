@@ -16,7 +16,14 @@ import {
   speakText,
   stopSpeaking,
 } from '../lib/audio';
-import { buildPageContext, getQuickPrompts, shouldSuppressBackgroundAudio } from '../lib/teacher';
+import {
+  buildPageContext,
+  getQuickPrompts,
+  isConversationClosingReply,
+  isConversationExitIntent,
+  isConversationQuestionLike,
+  shouldSuppressBackgroundAudio,
+} from '../lib/teacher';
 import {
   buildMessages,
   detectSensitiveInfo,
@@ -221,6 +228,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
   const [panelOpen, setPanelOpen] = useState(false);
   const [quickActive, setQuickActiveState] = useState(false);
   const [composerFocused, setComposerFocusedState] = useState(false);
+  const [pendingConversationExit, setPendingConversationExit] = useState(false);
   const [unread, setUnread] = useState(false);
   const [pageDetail, setPageDetail] = useState<string | null>(null);
 
@@ -260,6 +268,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
   const composerFocusedRef = useRef(composerFocused);
   const pathRef = useRef(path);
   const pageContextRef = useRef(pageContext);
+  const exitReplySpokenRef = useRef(false);
   sendingRef.current = sending;
   transcribingRef.current = transcribing;
   continuousRef.current = progress.settings.continuousVoice;
@@ -271,6 +280,11 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
   composerFocusedRef.current = composerFocused;
   pathRef.current = path;
   pageContextRef.current = pageContext;
+
+  const cancelPendingConversationExit = () => {
+    exitReplySpokenRef.current = false;
+    setPendingConversationExit(false);
+  };
 
   const backgroundAudioSuppressed = shouldSuppressBackgroundAudio({
     panelOpen,
@@ -314,6 +328,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
 
   const startListening = () => {
     if (sendingRef.current || transcribingRef.current) return;
+    cancelPendingConversationExit();
     const Recognition = getRecognitionCtor();
     if (!Recognition) {
       if (settingsRef.current.llm.apiKey.trim()) {
@@ -444,6 +459,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
 
   const startCloudRecording = async () => {
     if (sendingRef.current || transcribingRef.current || recording || micRequestRef.current) return;
+    cancelPendingConversationExit();
     const currentSettings = settingsRef.current;
     if (!currentSettings.llm.apiKey.trim()) {
       setVoiceError('当前浏览器不支持内置语音识别。请先点击“老师设置”接入大模型，使用云端听写，或者先用文字和老师聊天。');
@@ -684,6 +700,8 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
   const sendMessage = async (rawText: string, source: 'voice' | 'text') => {
     const text = rawText.trim();
     if (!text || sendingRef.current || transcribingRef.current) return;
+    cancelPendingConversationExit();
+    const exitIntent = isConversationExitIntent(text);
     lastInputSourceRef.current = source;
     stopTeacherSpeech();
     cancelCloudRecording();
@@ -802,11 +820,14 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     }
 
     if (!mountedRef.current) return;
+    const shouldEndConversation =
+      exitIntent || (!isConversationQuestionLike(text) && isConversationClosingReply(reply.content));
     setMessages((current) => [...current, reply]);
     setSending(false);
     sendingRef.current = false;
     markUnread();
-    speakReply(reply.content, source === 'voice');
+    speakReply(reply.content, source === 'voice' && !shouldEndConversation);
+    if (shouldEndConversation) setPendingConversationExit(true);
   };
   sendMessageRef.current = (text, source) => {
     void sendMessage(text, source);
@@ -824,6 +845,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
   };
 
   const clearChat = () => {
+    cancelPendingConversationExit();
     stopTeacherSpeech();
     stopListening();
     cancelCloudRecording();
@@ -855,6 +877,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     quickActiveRef.current = value;
     setQuickActiveState(value);
     if (!value) {
+      cancelPendingConversationExit();
       composerFocusedRef.current = false;
       setComposerFocusedState(false);
       cancelPendingTeacherWork();
@@ -871,6 +894,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
   };
 
   const openPanel = () => {
+    cancelPendingConversationExit();
     quickActiveRef.current = false;
     setQuickActiveState(false);
     composerFocusedRef.current = false;
@@ -880,6 +904,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
   };
 
   const closePanel = () => {
+    cancelPendingConversationExit();
     cancelPendingTeacherWork();
     quickActiveRef.current = false;
     setQuickActiveState(false);
@@ -899,6 +924,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     } else if (quickActiveRef.current) {
       setQuickActive(false);
     } else {
+      cancelPendingConversationExit();
       cancelPendingTeacherWork();
       composerFocusedRef.current = false;
       setComposerFocusedState(false);
@@ -910,6 +936,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
   };
 
   const resumePractice = () => {
+    cancelPendingConversationExit();
     blurTeacherDockFocus();
     composerFocusedRef.current = false;
     setComposerFocusedState(false);
@@ -919,6 +946,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
   };
 
   const expandToFullPage = () => {
+    cancelPendingConversationExit();
     quickActiveRef.current = false;
     setQuickActiveState(false);
     composerFocusedRef.current = false;
@@ -991,6 +1019,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
   }, [progress.profile.name]);
 
   useEffect(() => {
+    cancelPendingConversationExit();
     const root = segments[0] ?? 'home';
     const focusRoute = (root === 'academy' && segments.length > 1) || (root === 'practice' && segments.length > 1);
     if (path === '/teacher') {
@@ -1009,6 +1038,41 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     // Route changes are the only trigger; helper closures intentionally use the latest render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path]);
+
+  useEffect(() => {
+    if (!pendingConversationExit) {
+      exitReplySpokenRef.current = false;
+      return;
+    }
+    if (speaking) {
+      exitReplySpokenRef.current = true;
+      return;
+    }
+    if (sending || transcribing) return;
+    if (!panelOpen && !quickActive && path !== '/teacher') {
+      exitReplySpokenRef.current = false;
+      setPendingConversationExit(false);
+      return;
+    }
+    const delay = exitReplySpokenRef.current ? 700 : 2000;
+    const timer = window.setTimeout(() => {
+      if (!mountedRef.current || speaking || sendingRef.current || transcribingRef.current) return;
+      exitReplySpokenRef.current = false;
+      setPendingConversationExit(false);
+      if (pathRef.current === '/teacher') {
+        stopListening();
+        cancelCloudRecording();
+        setNotice('这次对话结束啦。想继续时，再点话筒或发消息就可以。');
+        return;
+      }
+      if (panelOpenRef.current) {
+        closePanel();
+      } else if (quickActiveRef.current) {
+        setQuickActive(false);
+      }
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [pendingConversationExit, speaking, sending, transcribing, panelOpen, quickActive, path]);
 
   const teacherStatus = listening
     ? '正在听你说…'

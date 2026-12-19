@@ -1,5 +1,6 @@
 import type { AppProgress, GradeBand, LlmSettings } from '../types';
 import { findWeakKeys } from './typing';
+import { isConversationExitIntent } from './teacher';
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
@@ -104,6 +105,27 @@ export function getOfflineReply(
   if (isGreeting) {
     return {
       text: `你好呀，${name}！星星老师很高兴见到你。今天想先解决哪个小问题：坐姿、手指放哪里，还是怎样打得更准呢？`,
+    };
+  }
+
+  if (isConversationExitIntent(text)) {
+    if (includesAny(lower, ['晚安', '睡觉', '睡', '困'])) {
+      return {
+        text: `晚安，${name}！今天认真学习的每一小步都算数。早点休息，明天星星老师再陪你练。`,
+      };
+    }
+    if (includesAny(lower, ['休息'])) {
+      return {
+        text: `好的，${name}，先好好休息一下吧。眼睛看看远处、手腕轻轻放松，想继续时再回来找星星老师。`,
+      };
+    }
+    if (includesAny(lower, ['练习', '打字', '闯关', '上课', '写作业', '复习'])) {
+      return {
+        text: `好的，${name}，去专心完成下一件事吧！记住手指轻轻放回基准键，先打准，再慢慢加速。星星老师为你加油！`,
+      };
+    }
+    return {
+      text: `好的，${name}，今天就先聊到这里。聊天记录会保留，想继续时再点话筒或发消息就好。`,
     };
   }
 
